@@ -1,0 +1,82 @@
+{
+  "generatedAt": "2026-12-07T03:23:46.976Z",
+  "gameCount": 100,
+  "maxGuesses": 5,
+  "trials": 5000000,
+  "seed": 1592594996,
+  "models": {
+    "yearFilteredRandom": "Random first guess; subsequent guesses are uniform over unguessed games whose year is still possible after exact/later/earlier feedback.",
+    "rankBinarySearch": "Player sees all BGG ranks and binary-searches the target rank; rank feedback only.",
+    "randomBaseline": "Uniform random guesses without replacement, ignoring all feedback."
+  },
+  "strategyLabels": {
+    "yearFilteredRandom": "Current game (name/year only)",
+    "rankBinarySearch": "BGG rank order (rank visible)",
+    "randomBaseline": "Pure random (no feedback)"
+  },
+  "strategies": {
+    "yearFilteredRandom": {
+      "counts": {
+        "1": 49915,
+        "2": 145755,
+        "3": 299029,
+        "4": 474632,
+        "5": 606361,
+        "fail": 3424308
+      },
+      "percentages": {
+        "1": 1,
+        "2": 2.92,
+        "3": 5.98,
+        "4": 9.49,
+        "5": 12.13,
+        "fail": 68.49
+      },
+      "successRate": 31.51,
+      "failureRate": 68.49,
+      "expectedGuessesWhenSolved": 3.915
+    },
+    "rankBinarySearch": {
+      "counts": {
+        "1": 1,
+        "2": 2,
+        "3": 4,
+        "4": 8,
+        "5": 16,
+        "fail": 69
+      },
+      "percentages": {
+        "1": 1,
+        "2": 2,
+        "3": 4,
+        "4": 8,
+        "5": 16,
+        "fail": 69
+      },
+      "successRate": 31,
+      "failureRate": 69,
+      "expectedGuessesWhenSolved": 4.161
+    },
+    "randomBaseline": {
+      "counts": {
+        "1": 1,
+        "2": 1,
+        "3": 1,
+        "4": 1,
+        "5": 1,
+        "fail": 95
+      },
+      "percentages": {
+        "1": 1,
+        "2": 1,
+        "3": 1,
+        "4": 1,
+        "5": 1,
+        "fail": 95
+      },
+      "successRate": 5,
+      "failureRate": 95,
+      "expectedGuessesWhenSolved": 3
+    }
+  }
+}

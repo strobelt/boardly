@@ -1,0 +1,886 @@
+{
+  "generatedAt": "2026-12-07T03:37:57.804Z",
+  "gameCount": 100,
+  "maxGuesses": 5,
+  "trials": 500000,
+  "seed": 32567781,
+  "model": "Uniform random first guess, then uniform random guesses among unguessed games consistent with the selected feedback.",
+  "rows": [
+    {
+      "key": "year",
+      "label": "Year only (current game)",
+      "attrs": [
+        "year"
+      ],
+      "mechanics": false,
+      "summary": {
+        "counts": {
+          "1": 4948,
+          "2": 14537,
+          "3": 29885,
+          "4": 47404,
+          "5": 60338,
+          "fail": 342888
+        },
+        "percentages": {
+          "1": 0.99,
+          "2": 2.91,
+          "3": 5.98,
+          "4": 9.48,
+          "5": 12.07,
+          "fail": 68.58
+        },
+        "cumulative": {
+          "1": 0.99,
+          "2": 3.9,
+          "3": 9.87,
+          "4": 19.35,
+          "5": 31.42
+        },
+        "conditional": {
+          "1": 0.99,
+          "2": 2.94,
+          "3": 6.22,
+          "4": 10.52,
+          "5": 14.96
+        },
+        "reachesTwentyAt": 5,
+        "fifthGuessChance": 14.96,
+        "maxConditional": 14.96,
+        "successRate": 31.42,
+        "failureRate": 68.58
+      }
+    },
+    {
+      "key": "rank",
+      "label": "Rank only",
+      "attrs": [
+        "rank"
+      ],
+      "mechanics": false,
+      "summary": {
+        "counts": {
+          "1": 5003,
+          "2": 9810,
+          "3": 18885,
+          "4": 32504,
+          "5": 49493,
+          "fail": 384305
+        },
+        "percentages": {
+          "1": 1,
+          "2": 1.96,
+          "3": 3.78,
+          "4": 6.5,
+          "5": 9.9,
+          "fail": 76.86
+        },
+        "cumulative": {
+          "1": 1,
+          "2": 2.96,
+          "3": 6.74,
+          "4": 13.24,
+          "5": 23.14
+        },
+        "conditional": {
+          "1": 1,
+          "2": 1.98,
+          "3": 3.89,
+          "4": 6.97,
+          "5": 11.41
+        },
+        "reachesTwentyAt": 5,
+        "fifthGuessChance": 11.41,
+        "maxConditional": 11.41,
+        "successRate": 23.14,
+        "failureRate": 76.86
+      }
+    },
+    {
+      "key": "players",
+      "label": "Players only",
+      "attrs": [
+        "minplayers",
+        "maxplayers"
+      ],
+      "mechanics": false,
+      "summary": {
+        "counts": {
+          "1": 4912,
+          "2": 31558,
+          "3": 50351,
+          "4": 43720,
+          "5": 31115,
+          "fail": 338344
+        },
+        "percentages": {
+          "1": 0.98,
+          "2": 6.31,
+          "3": 10.07,
+          "4": 8.74,
+          "5": 6.22,
+          "fail": 67.67
+        },
+        "cumulative": {
+          "1": 0.98,
+          "2": 7.29,
+          "3": 17.36,
+          "4": 26.11,
+          "5": 32.33
+        },
+        "conditional": {
+          "1": 0.98,
+          "2": 6.37,
+          "3": 10.86,
+          "4": 10.58,
+          "5": 8.42
+        },
+        "reachesTwentyAt": 4,
+        "fifthGuessChance": 8.42,
+        "maxConditional": 10.86,
+        "successRate": 32.33,
+        "failureRate": 67.67
+      }
+    },
+    {
+      "key": "playtime",
+      "label": "Play time only",
+      "attrs": [
+        "playingtime"
+      ],
+      "mechanics": false,
+      "summary": {
+        "counts": {
+          "1": 4992,
+          "2": 14552,
+          "3": 29789,
+          "4": 45824,
+          "5": 54458,
+          "fail": 350385
+        },
+        "percentages": {
+          "1": 1,
+          "2": 2.91,
+          "3": 5.96,
+          "4": 9.16,
+          "5": 10.89,
+          "fail": 70.08
+        },
+        "cumulative": {
+          "1": 1,
+          "2": 3.91,
+          "3": 9.87,
+          "4": 19.03,
+          "5": 29.92
+        },
+        "conditional": {
+          "1": 1,
+          "2": 2.94,
+          "3": 6.2,
+          "4": 10.17,
+          "5": 13.45
+        },
+        "reachesTwentyAt": 5,
+        "fifthGuessChance": 13.45,
+        "maxConditional": 13.45,
+        "successRate": 29.92,
+        "failureRate": 70.08
+      }
+    },
+    {
+      "key": "mechanics",
+      "label": "Mechanics only",
+      "attrs": [],
+      "mechanics": true,
+      "summary": {
+        "counts": {
+          "1": 4903,
+          "2": 230302,
+          "3": 199414,
+          "4": 54925,
+          "5": 9281,
+          "fail": 1175
+        },
+        "percentages": {
+          "1": 0.98,
+          "2": 46.06,
+          "3": 39.88,
+          "4": 10.98,
+          "5": 1.86,
+          "fail": 0.24
+        },
+        "cumulative": {
+          "1": 0.98,
+          "2": 47.04,
+          "3": 86.92,
+          "4": 97.91,
+          "5": 99.77
+        },
+        "conditional": {
+          "1": 0.98,
+          "2": 46.52,
+          "3": 75.31,
+          "4": 84.01,
+          "5": 88.76
+        },
+        "reachesTwentyAt": 2,
+        "fifthGuessChance": 88.76,
+        "maxConditional": 88.76,
+        "successRate": 99.77,
+        "failureRate": 0.24
+      }
+    },
+    {
+      "key": "year+rank",
+      "label": "Year + rank",
+      "attrs": [
+        "year",
+        "rank"
+      ],
+      "mechanics": false,
+      "summary": {
+        "counts": {
+          "1": 4987,
+          "2": 26649,
+          "3": 78149,
+          "4": 131730,
+          "5": 131284,
+          "fail": 127201
+        },
+        "percentages": {
+          "1": 1,
+          "2": 5.33,
+          "3": 15.63,
+          "4": 26.35,
+          "5": 26.26,
+          "fail": 25.44
+        },
+        "cumulative": {
+          "1": 1,
+          "2": 6.33,
+          "3": 21.96,
+          "4": 48.3,
+          "5": 74.56
+        },
+        "conditional": {
+          "1": 1,
+          "2": 5.38,
+          "3": 16.69,
+          "4": 33.76,
+          "5": 50.79
+        },
+        "reachesTwentyAt": 3,
+        "fifthGuessChance": 50.79,
+        "maxConditional": 50.79,
+        "successRate": 74.56,
+        "failureRate": 25.44
+      }
+    },
+    {
+      "key": "year+players",
+      "label": "Year + players",
+      "attrs": [
+        "year",
+        "minplayers",
+        "maxplayers"
+      ],
+      "mechanics": false,
+      "summary": {
+        "counts": {
+          "1": 4839,
+          "2": 69103,
+          "3": 118184,
+          "4": 102641,
+          "5": 78080,
+          "fail": 127153
+        },
+        "percentages": {
+          "1": 0.97,
+          "2": 13.82,
+          "3": 23.64,
+          "4": 20.53,
+          "5": 15.62,
+          "fail": 25.43
+        },
+        "cumulative": {
+          "1": 0.97,
+          "2": 14.79,
+          "3": 38.43,
+          "4": 58.95,
+          "5": 74.57
+        },
+        "conditional": {
+          "1": 0.97,
+          "2": 13.96,
+          "3": 27.74,
+          "4": 33.34,
+          "5": 38.04
+        },
+        "reachesTwentyAt": 3,
+        "fifthGuessChance": 38.04,
+        "maxConditional": 38.04,
+        "successRate": 74.57,
+        "failureRate": 25.43
+      }
+    },
+    {
+      "key": "year+playtime",
+      "label": "Year + play time",
+      "attrs": [
+        "year",
+        "playingtime"
+      ],
+      "mechanics": false,
+      "summary": {
+        "counts": {
+          "1": 4898,
+          "2": 36192,
+          "3": 101777,
+          "4": 142087,
+          "5": 109287,
+          "fail": 105759
+        },
+        "percentages": {
+          "1": 0.98,
+          "2": 7.24,
+          "3": 20.36,
+          "4": 28.42,
+          "5": 21.86,
+          "fail": 21.15
+        },
+        "cumulative": {
+          "1": 0.98,
+          "2": 8.22,
+          "3": 28.57,
+          "4": 56.99,
+          "5": 78.85
+        },
+        "conditional": {
+          "1": 0.98,
+          "2": 7.31,
+          "3": 22.18,
+          "4": 39.79,
+          "5": 50.82
+        },
+        "reachesTwentyAt": 3,
+        "fifthGuessChance": 50.82,
+        "maxConditional": 50.82,
+        "successRate": 78.85,
+        "failureRate": 21.15
+      }
+    },
+    {
+      "key": "year+mechanics",
+      "label": "Year + mechanics",
+      "attrs": [
+        "year"
+      ],
+      "mechanics": true,
+      "summary": {
+        "counts": {
+          "1": 4999,
+          "2": 279658,
+          "3": 183440,
+          "4": 29685,
+          "5": 2150,
+          "fail": 68
+        },
+        "percentages": {
+          "1": 1,
+          "2": 55.93,
+          "3": 36.69,
+          "4": 5.94,
+          "5": 0.43,
+          "fail": 0.01
+        },
+        "cumulative": {
+          "1": 1,
+          "2": 56.93,
+          "3": 93.62,
+          "4": 99.56,
+          "5": 99.99
+        },
+        "conditional": {
+          "1": 1,
+          "2": 56.5,
+          "3": 85.19,
+          "4": 93.05,
+          "5": 96.93
+        },
+        "reachesTwentyAt": 2,
+        "fifthGuessChance": 96.93,
+        "maxConditional": 96.93,
+        "successRate": 99.99,
+        "failureRate": 0.01
+      }
+    },
+    {
+      "key": "year+rank+players",
+      "label": "Year + rank + players",
+      "attrs": [
+        "year",
+        "rank",
+        "minplayers",
+        "maxplayers"
+      ],
+      "mechanics": false,
+      "summary": {
+        "counts": {
+          "1": 4875,
+          "2": 101454,
+          "3": 173594,
+          "4": 127931,
+          "5": 64431,
+          "fail": 27715
+        },
+        "percentages": {
+          "1": 0.97,
+          "2": 20.29,
+          "3": 34.72,
+          "4": 25.59,
+          "5": 12.89,
+          "fail": 5.54
+        },
+        "cumulative": {
+          "1": 0.97,
+          "2": 21.27,
+          "3": 55.98,
+          "4": 81.57,
+          "5": 94.46
+        },
+        "conditional": {
+          "1": 0.97,
+          "2": 20.49,
+          "3": 44.1,
+          "4": 58.13,
+          "5": 69.92
+        },
+        "reachesTwentyAt": 2,
+        "fifthGuessChance": 69.92,
+        "maxConditional": 69.92,
+        "successRate": 94.46,
+        "failureRate": 5.54
+      }
+    },
+    {
+      "key": "year+rank+playtime",
+      "label": "Year + rank + play time",
+      "attrs": [
+        "year",
+        "rank",
+        "playingtime"
+      ],
+      "mechanics": false,
+      "summary": {
+        "counts": {
+          "1": 4967,
+          "2": 59907,
+          "3": 171642,
+          "4": 170804,
+          "5": 73093,
+          "fail": 19587
+        },
+        "percentages": {
+          "1": 0.99,
+          "2": 11.98,
+          "3": 34.33,
+          "4": 34.16,
+          "5": 14.62,
+          "fail": 3.92
+        },
+        "cumulative": {
+          "1": 0.99,
+          "2": 12.97,
+          "3": 47.3,
+          "4": 81.46,
+          "5": 96.08
+        },
+        "conditional": {
+          "1": 0.99,
+          "2": 12.1,
+          "3": 39.45,
+          "4": 64.83,
+          "5": 78.87
+        },
+        "reachesTwentyAt": 3,
+        "fifthGuessChance": 78.87,
+        "maxConditional": 78.87,
+        "successRate": 96.08,
+        "failureRate": 3.92
+      }
+    },
+    {
+      "key": "year+rank+mechanics",
+      "label": "Year + rank + mechanics",
+      "attrs": [
+        "year",
+        "rank"
+      ],
+      "mechanics": true,
+      "summary": {
+        "counts": {
+          "1": 4934,
+          "2": 312026,
+          "3": 166970,
+          "4": 15547,
+          "5": 514,
+          "fail": 9
+        },
+        "percentages": {
+          "1": 0.99,
+          "2": 62.41,
+          "3": 33.39,
+          "4": 3.11,
+          "5": 0.1,
+          "fail": 0
+        },
+        "cumulative": {
+          "1": 0.99,
+          "2": 63.39,
+          "3": 96.79,
+          "4": 99.9,
+          "5": 100
+        },
+        "conditional": {
+          "1": 0.99,
+          "2": 63.03,
+          "3": 91.22,
+          "4": 96.75,
+          "5": 98.28
+        },
+        "reachesTwentyAt": 2,
+        "fifthGuessChance": 98.28,
+        "maxConditional": 98.28,
+        "successRate": 100,
+        "failureRate": 0
+      }
+    },
+    {
+      "key": "year+players+playtime",
+      "label": "Year + players + play time",
+      "attrs": [
+        "year",
+        "minplayers",
+        "maxplayers",
+        "playingtime"
+      ],
+      "mechanics": false,
+      "summary": {
+        "counts": {
+          "1": 4840,
+          "2": 122912,
+          "3": 181045,
+          "4": 110396,
+          "5": 48571,
+          "fail": 32236
+        },
+        "percentages": {
+          "1": 0.97,
+          "2": 24.58,
+          "3": 36.21,
+          "4": 22.08,
+          "5": 9.71,
+          "fail": 6.45
+        },
+        "cumulative": {
+          "1": 0.97,
+          "2": 25.55,
+          "3": 61.76,
+          "4": 83.84,
+          "5": 93.55
+        },
+        "conditional": {
+          "1": 0.97,
+          "2": 24.82,
+          "3": 48.64,
+          "4": 57.74,
+          "5": 60.11
+        },
+        "reachesTwentyAt": 2,
+        "fifthGuessChance": 60.11,
+        "maxConditional": 60.11,
+        "successRate": 93.55,
+        "failureRate": 6.45
+      }
+    },
+    {
+      "key": "year+players+mechanics",
+      "label": "Year + players + mechanics",
+      "attrs": [
+        "year",
+        "minplayers",
+        "maxplayers"
+      ],
+      "mechanics": true,
+      "summary": {
+        "counts": {
+          "1": 4944,
+          "2": 345422,
+          "3": 138314,
+          "4": 11025,
+          "5": 292,
+          "fail": 3
+        },
+        "percentages": {
+          "1": 0.99,
+          "2": 69.08,
+          "3": 27.66,
+          "4": 2.21,
+          "5": 0.06,
+          "fail": 0
+        },
+        "cumulative": {
+          "1": 0.99,
+          "2": 70.07,
+          "3": 97.74,
+          "4": 99.94,
+          "5": 100
+        },
+        "conditional": {
+          "1": 0.99,
+          "2": 69.77,
+          "3": 92.43,
+          "4": 97.39,
+          "5": 98.98
+        },
+        "reachesTwentyAt": 2,
+        "fifthGuessChance": 98.98,
+        "maxConditional": 98.98,
+        "successRate": 100,
+        "failureRate": 0
+      }
+    },
+    {
+      "key": "year+playtime+mechanics",
+      "label": "Year + play time + mechanics",
+      "attrs": [
+        "year",
+        "playingtime"
+      ],
+      "mechanics": true,
+      "summary": {
+        "counts": {
+          "1": 4950,
+          "2": 322616,
+          "3": 156560,
+          "4": 15221,
+          "5": 638,
+          "fail": 15
+        },
+        "percentages": {
+          "1": 0.99,
+          "2": 64.52,
+          "3": 31.31,
+          "4": 3.04,
+          "5": 0.13,
+          "fail": 0
+        },
+        "cumulative": {
+          "1": 0.99,
+          "2": 65.51,
+          "3": 96.83,
+          "4": 99.87,
+          "5": 100
+        },
+        "conditional": {
+          "1": 0.99,
+          "2": 65.17,
+          "3": 90.79,
+          "4": 95.89,
+          "5": 97.7
+        },
+        "reachesTwentyAt": 2,
+        "fifthGuessChance": 97.7,
+        "maxConditional": 97.7,
+        "successRate": 100,
+        "failureRate": 0
+      }
+    },
+    {
+      "key": "all-numeric",
+      "label": "All numeric (year + rank + players + play time)",
+      "attrs": [
+        "year",
+        "rank",
+        "minplayers",
+        "maxplayers",
+        "playingtime"
+      ],
+      "mechanics": false,
+      "summary": {
+        "counts": {
+          "1": 4916,
+          "2": 160532,
+          "3": 216934,
+          "4": 92599,
+          "5": 21172,
+          "fail": 3847
+        },
+        "percentages": {
+          "1": 0.98,
+          "2": 32.11,
+          "3": 43.39,
+          "4": 18.52,
+          "5": 4.23,
+          "fail": 0.77
+        },
+        "cumulative": {
+          "1": 0.98,
+          "2": 33.09,
+          "3": 76.48,
+          "4": 95,
+          "5": 99.23
+        },
+        "conditional": {
+          "1": 0.98,
+          "2": 32.43,
+          "3": 64.84,
+          "4": 78.73,
+          "5": 84.62
+        },
+        "reachesTwentyAt": 2,
+        "fifthGuessChance": 84.62,
+        "maxConditional": 84.62,
+        "successRate": 99.23,
+        "failureRate": 0.77
+      }
+    },
+    {
+      "key": "all",
+      "label": "All feedback (numeric + mechanics)",
+      "attrs": [
+        "year",
+        "rank",
+        "minplayers",
+        "maxplayers",
+        "playingtime"
+      ],
+      "mechanics": true,
+      "summary": {
+        "counts": {
+          "1": 4919,
+          "2": 404582,
+          "3": 88593,
+          "4": 1898,
+          "5": 8,
+          "fail": 0
+        },
+        "percentages": {
+          "1": 0.98,
+          "2": 80.92,
+          "3": 17.72,
+          "4": 0.38,
+          "5": 0,
+          "fail": 0
+        },
+        "cumulative": {
+          "1": 0.98,
+          "2": 81.9,
+          "3": 99.62,
+          "4": 100,
+          "5": 100
+        },
+        "conditional": {
+          "1": 0.98,
+          "2": 81.72,
+          "3": 97.89,
+          "4": 99.58,
+          "5": 100
+        },
+        "reachesTwentyAt": 2,
+        "fifthGuessChance": 100,
+        "maxConditional": 100,
+        "successRate": 100,
+        "failureRate": 0
+      }
+    },
+    {
+      "key": "rank-binary-search",
+      "label": "Rank binary search (rank visible)",
+      "attrs": [
+        "rank"
+      ],
+      "mechanics": false,
+      "summary": {
+        "counts": {
+          "1": 1,
+          "2": 2,
+          "3": 4,
+          "4": 8,
+          "5": 16,
+          "fail": 69
+        },
+        "percentages": {
+          "1": 1,
+          "2": 2,
+          "3": 4,
+          "4": 8,
+          "5": 16,
+          "fail": 69
+        },
+        "cumulative": {
+          "1": 1,
+          "2": 3,
+          "3": 7,
+          "4": 15,
+          "5": 31
+        },
+        "conditional": {
+          "1": 1,
+          "2": 2.02,
+          "3": 4.12,
+          "4": 8.6,
+          "5": 18.82
+        },
+        "reachesTwentyAt": 5,
+        "fifthGuessChance": 18.82,
+        "maxConditional": 18.82,
+        "successRate": 31,
+        "failureRate": 69
+      }
+    },
+    {
+      "key": "pure-random",
+      "label": "Pure random (no feedback)",
+      "attrs": [],
+      "mechanics": false,
+      "summary": {
+        "counts": {
+          "1": 1,
+          "2": 1,
+          "3": 1,
+          "4": 1,
+          "5": 1,
+          "fail": 95
+        },
+        "percentages": {
+          "1": 1,
+          "2": 1,
+          "3": 1,
+          "4": 1,
+          "5": 1,
+          "fail": 95
+        },
+        "cumulative": {
+          "1": 1,
+          "2": 2,
+          "3": 3,
+          "4": 4,
+          "5": 5
+        },
+        "conditional": {
+          "1": 1,
+          "2": 1.01,
+          "3": 1.02,
+          "4": 1.03,
+          "5": 1.04
+        },
+        "reachesTwentyAt": null,
+        "fifthGuessChance": 1.04,
+        "maxConditional": 1.04,
+        "successRate": 5,
+        "failureRate": 95
+      }
+    }
+  ]
+}
