@@ -20,12 +20,12 @@
 // Usage:
 //   node scripts/analyze-guess-distribution.mjs
 
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { readGames } from "./lib/data.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const bgsPath = resolve(root, "src/boardly/bgs.cljs");
 const outDir = resolve(root, "analysis");
 const outJson = resolve(outDir, "guess-distribution.json");
 const outMarkdown = resolve(outDir, "guess-distribution.md");
@@ -35,33 +35,18 @@ const MAX_GUESSES = 5;
 const TRIALS = 5_000_000;
 const SEED = 0x5eed1234;
 
-function unescapeString(value) {
-  return value.replace(/\\"/g, '"').replace(/\\\\/g, "\\");
-}
-
-function field(block, name) {
-  const match = block.match(
-    new RegExp(`:${name} "((?:[^"\\\\]|\\\\.)*)"`)
-  );
-  return match ? unescapeString(match[1]) : null;
-}
-
 async function loadGames() {
-  const source = await readFile(bgsPath, "utf8");
-  const games = [];
-
-  for (const match of source.matchAll(/\{:maxplayers[\s\S]*?\}/g)) {
-    const block = match[0];
-    games.push({
-      id: field(block, "id"),
-      name: field(block, "name"),
-      rank: Number(field(block, "rank")),
-      year: Number(field(block, "yearpublished")),
-    });
-  }
+  const games = (await readGames(root)).map((game) => ({
+    id: game.id,
+    name: game.name,
+    rank: Number(game.rank),
+    year: Number(game.yearpublished),
+  }));
 
   if (games.length !== 100) {
-    throw new Error(`Expected 100 games in ${bgsPath}, found ${games.length}`);
+    throw new Error(
+      `Expected 100 games in public/data/games.edn, found ${games.length}`
+    );
   }
 
   games.sort((a, b) => a.rank - b.rank);

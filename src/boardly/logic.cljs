@@ -1,0 +1,212 @@
+(ns boardly.logic
+  (:require [clojure.string :as str]))
+
+(def max-guesses 5)
+
+(def guess-attrs
+  {:rank          "Rank"
+   :minplayers    "Min Players"
+   :maxplayers    "Max Players"
+   :playingtime   "Play Time"
+   :yearpublished "Year"})
+
+(def attribute-order [:rank :minplayers :maxplayers :playingtime :yearpublished])
+
+;; 32-bit FNV-1a. Signed on purpose so it matches the JavaScript helper used by
+;; the data scripts; `mod` is floor-mod in ClojureScript.
+(defn date-hash [s]
+  (loop [i 0 h 2166136261]
+    (if (< i (.-length s))
+      (recur (inc i)
+             (js/Math.imul (bit-xor h (.charCodeAt s i)) 16777619))
+      h)))
+
+(defonce brt-date-formatter
+  (js/Intl.DateTimeFormat.
+   "en-US"
+   #js {:timeZone "America/Sao_Paulo"
+        :year "numeric"
+        :month "2-digit"
+        :day "2-digit"}))
+
+(defn brt-date []
+  (let [parts (.formatToParts brt-date-formatter (js/Date.))
+        part-value (fn [type]
+                     (some (fn [part]
+                             (when (= type (.-type part))
+                               (.-value part)))
+                           (array-seq parts)))]
+    (str (part-value "year") "-"
+         (part-value "month") "-"
+         (part-value "day"))))
+
+(defn daily-game-for [games schedule date]
+  (when (seq games)
+    (let [scheduled (get schedule date)
+          game (when scheduled
+                 (first (filter #(= (:id %) scheduled) games)))
+          active (vec (remove :archived games))
+          pool (if (seq active) active games)]
+      (or game
+          (nth pool (mod (date-hash (str "boardly:" date)) (count pool)))))))
+
+(defn attribute-feedback [attribute value baseline]
+  (let [v (int value)
+        b (int baseline)
+        rank? (= "Rank" attribute)]
+    (cond
+      (= v b)
+      {:arrow "✅" :title "Exact match"}
+
+      rank?
+      (let [better? (> v b)
+            distance (js/Math.abs (- v b))
+            label (cond
+                    (<= distance 5) (if better? "Slightly better" "Slightly worse")
+                    (<= distance 20) (if better? "Better rank" "Worse rank")
+                    :else (if better? "Much better" "Much worse"))
+            direction (if better? "better" "worse")
+            number (if better? "smaller" "larger")]
+        {:arrow (if better? "⬆️" "⬇️")
+         :label label
+         :title (str "The answer is " distance " place"
+                     (when (not= distance 1) "s") " " direction
+                     " (a " number " BGG rank number).")})
+
+      :else
+      (if (< v b)
+        {:arrow "⬆️"
+         :label "Higher"
+         :title "The answer's value is higher than this guess."}
+        {:arrow "⬇️"
+         :label "Lower"
+         :title "The answer's value is lower than this guess."}))))
+
+(defn duplicate-guess? [guesses game]
+  (boolean (some #(= (:id %) (:id game)) guesses)))
+
+(defn share-cell [attribute value baseline]
+  (let [arrow (:arrow (attribute-feedback attribute value baseline))]
+    (case arrow
+      "✅" "🟩"
+      "⬆️" "🔼"
+      "⬇️" "🔽"
+      "⬜")))
+
+(defn share-text [{:keys [date mode guesses game result hint-used? gave-up?]}]
+  (let [rows (for [guess guesses]
+               (apply str (for [attribute attribute-order]
+                            (share-cell (get guess-attrs attribute)
+                                        (get guess attribute)
+                                        (get game attribute)))))
+        header (if (= mode :daily)
+                 (str "Boardly " date)
+                 "Boardly · Free play")
+        outcome (case result
+                  :won (str "Solved in " (count guesses) "/" max-guesses
+                            (when hint-used? " (with hint)"))
+                  :lost (if gave-up? "Gave up" (str "X/" max-guesses))
+                  "")]
+    (str header "\n"
+         (str/join "\n" rows) "\n"
+         outcome "\n"
+         "https://public-cool-wind-6543.fly.dev/")))
+
+(defn matched-attribute? [guesses game attribute]
+  (boolean (some #(= (get % attribute) (get game attribute)) guesses)))
+
+(defn hint-candidates [game guesses]
+  (let [guessed-mechanics (set (mapcat :mechanics guesses))
+        answer-mechanics (vec (remove guessed-mechanics (:mechanics game)))
+        mechanic (when (seq answer-mechanics) (rand-nth answer-mechanics))]
+    (cond-> []
+      (not (matched-attribute? guesses game :yearpublished))
+      (conj {:key :yearpublished
+             :label "Year"
+             :text (str "Published in " (:yearpublished game) ".")})
+
+      (not (matched-attribute? guesses game :minplayers))
+      (conj {:key :minplayers
+             :label "Players"
+             :text (str "Supports " (:minplayers game) "–" (:maxplayers game) " players.")})
+
+      (not (matched-attribute? guesses game :playingtime))
+      (conj {:key :playingtime
+             :label "Play Time"
+             :text (str "Plays in about " (:playingtime game) " minutes.")})
+
+      mechanic
+      (conj {:key :mechanic
+             :label "Mechanic"
+             :text (str "Uses the mechanic “" mechanic "”.")}))))
+
+(defn pick-hint [game guesses]
+  (when-let [candidates (seq (hint-candidates game guesses))]
+    (rand-nth (vec candidates))))
+
+(defn previous-date [date]
+  (let [d (js/Date. (str date "T12:00:00Z"))]
+    (.setUTCDate d (dec (.getUTCDate d)))
+    (.slice (.toISOString d) 0 10)))
+
+(def default-stats
+  {:played 0
+   :wins 0
+   :streak 0
+   :max-streak 0
+   :distribution [0 0 0 0 0]
+   :last-date nil
+   :last-won-date nil})
+
+(defn updated-stats [stats {:keys [date result guess-count]}]
+  (if (= date (:last-date stats))
+    stats
+    (let [won? (= result :won)
+          distribution (if (and won? (<= 1 guess-count max-guesses))
+                         (update (:distribution stats) (dec guess-count) inc)
+                         (:distribution stats))
+          streak (if won?
+                   (if (= (:last-won-date stats) (previous-date date))
+                     (inc (:streak stats))
+                     1)
+                   0)]
+      (cond-> (-> stats
+                  (update :played inc)
+                  (assoc :streak streak
+                         :max-streak (max (:max-streak stats) streak)
+                         :distribution distribution
+                         :last-date date))
+        won? (update :wins inc)
+        won? (assoc :last-won-date date)))))
+
+(defn pad2 [n]
+  (.padStart (str n) 2 "0"))
+
+(defn format-countdown [total-seconds]
+  (let [s (max 0 (int total-seconds))
+        hours (quot s 3600)
+        minutes (quot (rem s 3600) 60)
+        seconds (rem s 60)]
+    (str (pad2 hours) ":" (pad2 minutes) ":" (pad2 seconds))))
+
+(defonce brt-time-formatter
+  (js/Intl.DateTimeFormat.
+   "en-GB"
+   #js {:timeZone "America/Sao_Paulo"
+        :hour "2-digit"
+        :minute "2-digit"
+        :second "2-digit"
+        :hour12 false}))
+
+(defn brt-time-parts []
+  (let [parts (.formatToParts brt-time-formatter (js/Date.))]
+    (reduce (fn [acc part]
+              (if (= "literal" (.-type part))
+                acc
+                (assoc acc (keyword (.-type part)) (js/parseInt (.-value part)))))
+            {}
+            (array-seq parts))))
+
+(defn seconds-until-brt-midnight []
+  (let [{:keys [hour minute second]} (brt-time-parts)]
+    (- 86400 (+ (* hour 3600) (* minute 60) second))))

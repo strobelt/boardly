@@ -1,0 +1,66 @@
+name: Refresh game data
+
+on:
+  schedule:
+    # Mondays at 09:00 UTC, after BGG's weekly ranking update.
+    - cron: "0 9 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check for BGG token
+        id: token
+        env:
+          BGG_TOKEN: ${{ secrets.BGG_TOKEN }}
+        run: |
+          if [ -z "$BGG_TOKEN" ]; then
+            echo "BGG_TOKEN secret is not configured; skipping refresh."
+            echo "available=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Check out repository
+        if: steps.token.outputs.available == 'true'
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        if: steps.token.outputs.available == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        if: steps.token.outputs.available == 'true'
+        run: npm ci
+
+      - name: Refresh games and daily schedule
+        if: steps.token.outputs.available == 'true'
+        env:
+          BGG_TOKEN: ${{ secrets.BGG_TOKEN }}
+        run: npm run refresh-data
+
+      - name: Validate refreshed data
+        if: steps.token.outputs.available == 'true'
+        run: npm run validate-data
+
+      - name: Open pull request
+        if: steps.token.outputs.available == 'true'
+        uses: peter-evans/create-pull-request@v6
+        with:
+          commit-message: Refresh BoardGameGeek Top 100 data
+          title: Refresh BoardGameGeek Top 100 data
+          body: |
+            Automated weekly refresh of `public/data/games.edn` and
+            `public/data/daily.edn` from the BoardGameGeek XML API.
+
+            Existing daily dates are preserved.
+          branch: refresh-bgg-data
+          delete-branch: true

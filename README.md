@@ -1,78 +1,129 @@
 # Boardly
 
-Boardgame wordle using the Top 100 from BGG
+Board game Wordle using the Top 100 from BoardGameGeek.
 
-Play it [here](https://public-cool-wind-6543.fly.dev/)
+Play it [here](https://public-cool-wind-6543.fly.dev/).
 
-### Game modes
+## Features
 
-- **Daily** (default) — the same game for everyone, chosen deterministically
-  from the current date in Brasília time (BRT). Progress is saved locally and a
-  new puzzle appears at midnight BRT.
-- **Free play** — a random game; use “New game” to start another.
+- **Daily puzzle** — the same game for everyone, chosen from a published
+  schedule and resetting at midnight in Brasília time (BRT).
+- **Free play** — a random game; play as many as you like.
+- **Five guesses** with feedback on rank, year, player count, play time, and
+  mechanics.
+- **Finer rank feedback** — the answer is described as slightly, clearly, or
+  much better/worse, not just higher/lower.
+- **Hints** — after three guesses you can reveal one hint.
+- **Give up** — reveal the answer when you are stuck.
+- **Rich reveal** — cover image, description, designer, categories, weight,
+  rating, and games with similar mechanics.
+- **Shareable results** — spoiler-free emoji grid plus a challenge link.
+- **Stats** — games played, win rate, streaks, and guess distribution, stored
+  locally.
+- **Custom challenges** — `?game=<BGG id>` or `?seed=<anything>` opens a
+  specific game.
+- **Onboarding** — a short “How to play” panel for first-time players.
+- **Theme** — light/dark toggle that follows the system preference by default.
+- **Accessibility and mobile polish** — keyboard support, ARIA labels, focus
+  styles, reduced-motion support, and responsive layouts.
+- **Social preview** — Open Graph and Twitter card metadata with a generated
+  preview image.
+
+## Game data
+
+The game catalogue lives in `public/data/games.edn` and is generated from the
+BoardGameGeek XML API. It contains the 100 current games with BGG ranks, basic
+details, mechanics, descriptions, designers, categories, weight, rating, and
+image URLs. If a game leaves the Top 100 while still scheduled for today or an
+upcoming daily puzzle, it is kept in the file with `:archived true` so that
+puzzle stays playable; archived games are labelled in the search box. Images are
+loaded directly from BoardGameGeek; no BGG artwork is copied into this
+repository.
+
+`public/data/daily.edn` maps BRT dates (`YYYY-MM-DD`) to BGG game ids. The
+schedule is generated roughly two years ahead and existing dates are preserved
+when the data is refreshed, so a published puzzle never changes because the Top
+100 changed.
 
 ### How the daily game is chosen
 
-The daily puzzle is deterministic and needs no server: it is derived from the
-current date in Brasília time (BRT), so every player sees the same game.
+For dates that are not in `daily.edn` the app falls back to the original
+deterministic rule:
 
 1. Format the current BRT date as `YYYY-MM-DD` (for example `2026-12-07`).
 2. Hash the string `boardly:YYYY-MM-DD` with the 32-bit FNV-1a hash.
-3. Take that hash modulo the number of games in `bgs.cljs` and use the result as
-   the index into the game list.
+3. Take that hash modulo the number of games and use the result as the index
+   into the game list.
 
-The core of it is:
+The logic lives in `src/boardly/logic.cljs` and is covered by tests.
 
-```clojure
-(defn daily-game-for [date]
-  (nth bgs (mod (date-hash (str "boardly:" date)) (count bgs))))
-```
+## Development
 
-`date-hash` is FNV-1a, and `brt-date` formats today's date in the
-`America/Sao_Paulo` time zone. The date is checked once a minute and whenever the
-tab regains focus, so the next puzzle appears at midnight BRT. Daily progress is
-saved in `localStorage` under `boardly-daily` and keyed by date.
-
-Because the index depends on the current contents and order of `bgs.cljs`,
-regenerating the game data can change which game a given date selects.
-
-### Development mode
 ```
 npm install
-npx shadow-cljs watch app
+npm run dev
 ```
-start a ClojureScript REPL
+
+This serves the app at <http://localhost:3000> and reloads it when the
+ClojureScript changes.
+
+Start a ClojureScript REPL with:
+
 ```
 npx shadow-cljs browser-repl
 ```
-### Building for production
+
+## Tests
+
+Pure game logic lives in `src/boardly/logic.cljs` and is tested with
+`cljs.test` on Node:
 
 ```
-npx shadow-cljs release app
+npm test
 ```
 
-### Refreshing the game data
+The test build is `:test` in `shadow-cljs.edn` and runs automatically after
+compiling.
 
-`src/boardly/bgs.cljs` and `src/boardly/mechanics.cljs` are generated from the
-BoardGameGeek XML API. Create a BGG application token, add it to the gitignored
-`.env` file as `BGG_TOKEN=...`, then run:
+## Building for production
 
 ```
-node scripts/fetch-top100.mjs
+npm run build
+```
+
+The production bundle is written to `public/js`.
+
+## Refreshing the game data
+
+Create a BoardGameGeek application token, add it to the gitignored `.env` file
+as `BGG_TOKEN=...`, then run:
+
+```
+npm run refresh-data
 ```
 
 This reads the weekly public BGG Top 100 feed (BGG's ranking page is protected
-by Cloudflare), resolves each game against the BGG XML API, and rewrites both
-data files with BGG's current ranks, details, and mechanics. To refresh
-mechanics only (for the current games):
+by Cloudflare), resolves each game against the BGG XML API, rewrites
+`public/data/games.edn`, and extends `public/data/daily.edn` without changing
+existing dates.
+
+Other data commands:
 
 ```
-node scripts/fetch-mechanics.mjs
+npm run refresh-metadata   # description, designers, categories, thumbnail, weight, rating
+npm run refresh-mechanics  # mechanics only
+npm run build-schedule     # extend the daily schedule
+npm run validate-data      # sanity-check games.edn and daily.edn
 ```
 
 Never commit the token.
 
-### Guess distribution analysis
+The weekly GitHub Actions workflow
+(`.github/workflows/refresh-data.yml`) runs the same refresh and opens a pull
+request when the data changes. Add the token as the `BGG_TOKEN` repository
+secret. If the secret is missing the workflow skips itself instead of failing.
+
+## Guess distribution analysis
 
 `scripts/analyze-guess-distribution.mjs` models the information the app actually
 shows and writes:
@@ -82,7 +133,7 @@ shows and writes:
 - `analysis/guess-distribution.csv` — spreadsheet-friendly summary
 
 ```
-node scripts/analyze-guess-distribution.mjs
+npm run analyze:distribution
 ```
 
 It compares three strategies:
@@ -94,7 +145,7 @@ It compares three strategies:
   every rank and binary-searches the hidden game's rank.
 - **Pure random** — five random guesses with no feedback.
 
-### Feedback analysis
+## Feedback analysis
 
 `scripts/analyze-info-sets.mjs` compares how different feedback attributes
 change the distribution. It simulates the same random-consistent player with
@@ -105,9 +156,21 @@ combinations and writes:
 - `analysis/info-sets.md` — cumulative and per-guess comparisons
 
 ```
-node scripts/analyze-info-sets.mjs
+npm run analyze:info-sets
 ```
 
 The key result is that mechanics feedback is by far the strongest signal,
 followed by player count, play time, and rank. Year alone reaches 20% cumulative
 success only on the fifth guess; year plus mechanics reaches it on the second.
+
+## Continuous integration
+
+`.github/workflows/ci.yml` runs on every push and pull request:
+
+- compiles the production ClojureScript build
+- runs the `cljs.test` suite
+- validates the EDN data files
+
+A deploy workflow is intentionally not included by default because `fly.toml`
+is environment-specific and gitignored. Add your own deploy job if you deploy
+from CI.

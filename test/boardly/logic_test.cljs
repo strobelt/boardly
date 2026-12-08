@@ -1,0 +1,131 @@
+(ns boardly.logic-test
+  (:require [cljs.reader :as reader]
+            [cljs.test :refer [deftest is testing]]
+            [boardly.logic :as logic]))
+
+(def node-fs (js/require "node:fs"))
+(def node-path (js/require "node:path"))
+
+(defn read-data-file [name]
+  (reader/read-string
+   (.readFileSync node-fs
+                  (node-path.join (js/process.cwd) "public" "data" name)
+                  "utf8")))
+
+(def sample-games
+  [{:id "a" :name "A"}
+   {:id "b" :name "B"}
+   {:id "c" :name "C"}])
+
+(deftest date-hash-is-stable
+  (is (= 198954782 (logic/date-hash "boardly:2026-12-07")))
+  (is (= 374665169 (logic/date-hash "boardly:2025-01-01"))))
+
+(deftest brt-date-is-iso
+  (is (re-matches #"\d{4}-\d{2}-\d{2}" (logic/brt-date))))
+
+(deftest daily-game-prefers-the-schedule
+  (is (= "b" (:id (logic/daily-game-for sample-games
+                                       {"2026-12-07" "b"}
+                                       "2026-12-07")))))
+
+(deftest daily-game-falls-back-to-the-hash
+  (is (= "c" (:id (logic/daily-game-for sample-games {} "2026-12-07"))))
+  (is (nil? (logic/daily-game-for [] {} "2026-12-07"))))
+
+(deftest archived-games-are-not-chosen-for-new-dates
+  (let [games [{:id "a"} {:id "b"} {:id "c" :archived true}]
+        picked (logic/daily-game-for games {} "2026-12-07")]
+    (is (not= "c" (:id picked)))))
+
+(deftest rank-feedback-is-explicit
+  (testing "exact match"
+    (is (= "✅" (:arrow (logic/attribute-feedback "Rank" "10" "10")))))
+  (testing "the answer is ranked better"
+    (is (= "⬆️" (:arrow (logic/attribute-feedback "Rank" "20" "10"))))
+    (is (= "Better rank" (:label (logic/attribute-feedback "Rank" "20" "10")))))
+  (testing "small rank differences use a slightly band"
+    (is (= "Slightly better" (:label (logic/attribute-feedback "Rank" "20" "15"))))
+    (is (= "Slightly worse" (:label (logic/attribute-feedback "Rank" "15" "20")))))
+  (testing "large rank differences use a much band"
+    (is (= "Much better" (:label (logic/attribute-feedback "Rank" "60" "10"))))
+    (is (= "Much worse" (:label (logic/attribute-feedback "Rank" "10" "60"))))))
+
+(deftest other-feedback-uses-higher-and-lower
+  (is (= "⬆️" (:arrow (logic/attribute-feedback "Year" "2010" "2020"))))
+  (is (= "Higher" (:label (logic/attribute-feedback "Year" "2010" "2020"))))
+  (is (= "⬇️" (:arrow (logic/attribute-feedback "Year" "2020" "2010"))))
+  (is (= "Lower" (:label (logic/attribute-feedback "Year" "2020" "2010")))))
+
+(deftest duplicate-guesses-are-detected
+  (is (logic/duplicate-guess? [{:id "a"}] {:id "a"}))
+  (is (not (logic/duplicate-guess? [{:id "a"}] {:id "b"}))))
+
+(deftest share-text-does-not-spoil-the-answer
+  (let [game {:id "a" :name "Secret" :rank "10" :minplayers "2" :maxplayers "4"
+              :playingtime "60" :yearpublished "2020"}
+        guesses [{:id "b" :name "Guess" :rank "20" :minplayers "2" :maxplayers "4"
+                  :playingtime "90" :yearpublished "2010"}]
+        text (logic/share-text {:date "2026-12-07"
+                                :mode :daily
+                                :guesses guesses
+                                :game game
+                                :result :won
+                                :hint-used? false
+                                :gave-up? false})]
+    (is (.includes text "Boardly 2026-12-07"))
+    (is (.includes text "🟩"))
+    (is (.includes text "Solved in 1/5"))
+    (is (not (.includes text "Secret")))))
+
+(deftest stats-track-streaks-and-distribution
+  (let [first-win (logic/updated-stats logic/default-stats
+                                       {:date "2026-12-07" :result :won :guess-count 3})
+        next-day-win (logic/updated-stats first-win
+                                         {:date "2026-12-08" :result :won :guess-count 2})
+        skipped-win (logic/updated-stats next-day-win
+                                        {:date "2026-12-10" :result :won :guess-count 1})
+        loss (logic/updated-stats skipped-win
+                                  {:date "2026-12-11" :result :lost :guess-count 5})
+        duplicate (logic/updated-stats loss
+                                       {:date "2026-12-11" :result :lost :guess-count 5})]
+    (is (= 1 (:played first-win)))
+    (is (= 1 (:wins first-win)))
+    (is (= 1 (:streak first-win)))
+    (is (= [0 0 1 0 0] (:distribution first-win)))
+    (is (= 2 (:streak next-day-win)))
+    (is (= 1 (:streak skipped-win)))
+    (is (= 0 (:streak loss)))
+    (is (= 4 (:played loss)))
+    (is (= loss duplicate))))
+
+(deftest countdown-formatting
+  (is (= "00:00:00" (logic/format-countdown 0)))
+  (is (= "01:01:01" (logic/format-countdown 3661)))
+  (is (= "00:00:00" (logic/format-countdown -5))))
+
+(deftest previous-date-crosses-months-and-years
+  (is (= "2025-12-31" (logic/previous-date "2026-01-01")))
+  (is (= "2026-02-28" (logic/previous-date "2026-03-01"))))
+
+(deftest hints-avoid-known-facts
+  (let [game {:id "a" :yearpublished "2020" :minplayers "2" :maxplayers "4"
+              :playingtime "60" :mechanics ["Deck Building" "Drafting"]}
+        candidates (logic/hint-candidates game [{:id "b" :yearpublished "2020"}])
+        keys (set (map :key candidates))]
+    (is (not (contains? keys :yearpublished)))
+    (is (contains? keys :minplayers))
+    (is (contains? keys :playingtime))
+    (is (contains? keys :mechanic))))
+
+(deftest real-data-files-parse
+  (let [games (read-data-file "games.edn")
+        schedule (read-data-file "daily.edn")
+        game-ids (set (map :id games))]
+    (is (= 100 (count games)))
+    (is (every? #(and (:id %) (:name %) (:rank %) (:thumbnail %) (:image %))
+                games))
+    (is (>= (count schedule) 1000))
+    (is (contains? schedule "2026-12-07"))
+    (is (every? game-ids (vals schedule)))))
+

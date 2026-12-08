@@ -1,6 +1,6 @@
 # Boardly guess distribution
 
-Generated 2026-12-07T03:23:46.976Z from 100 games.
+Generated 2026-12-08T00:27:30.799Z from 100 games.
 
 The current game only exposes each game's **name and year** in the dropdown. The first guess is random, and later guesses are random among unguessed games whose year is still consistent with the feedback (exact / later / earlier).
 
@@ -10,7 +10,7 @@ The current-game percentages come from 5,000,000 simulated games. The BGG rank c
 
 | Strategy | 1 guess | 2 guesses | 3 guesses | 4 guesses | 5 guesses | Not solved |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Current game (name/year only) | 1% | 2.92% | 5.98% | 9.49% | 12.13% | 68.49% |
+| Current game (name/year only) | 1% | 2.91% | 5.99% | 9.48% | 12.12% | 68.49% |
 | BGG rank order (rank visible) | 1% | 2% | 4% | 8% | 16% | 69% |
 | Pure random (no feedback) | 1% | 1% | 1% | 1% | 1% | 95% |
 
@@ -18,7 +18,7 @@ Percentages are rounded and may not sum to exactly 100%.
 
 ## Summary
 
-- **Current game (name/year only)**: 31.51% solved within 5 guesses; average 3.915 guesses when solved.
+- **Current game (name/year only)**: 31.51% solved within 5 guesses; average 3.914 guesses when solved.
 - **BGG rank order (rank visible)**: 31% solved within 5 guesses; average 4.161 guesses when solved.
 - **Pure random (no feedback)**: 5% solved within 5 guesses; average 3 guesses when solved.
 

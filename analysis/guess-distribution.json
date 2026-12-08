@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-07T03:23:46.976Z",
+  "generatedAt": "2026-12-08T00:27:30.799Z",
   "gameCount": 100,
   "maxGuesses": 5,
   "trials": 5000000,
@@ -17,24 +17,24 @@
   "strategies": {
     "yearFilteredRandom": {
       "counts": {
-        "1": 49915,
-        "2": 145755,
-        "3": 299029,
-        "4": 474632,
-        "5": 606361,
-        "fail": 3424308
+        "1": 50020,
+        "2": 145711,
+        "3": 299583,
+        "4": 474147,
+        "5": 606152,
+        "fail": 3424387
       },
       "percentages": {
         "1": 1,
-        "2": 2.92,
-        "3": 5.98,
-        "4": 9.49,
-        "5": 12.13,
+        "2": 2.91,
+        "3": 5.99,
+        "4": 9.48,
+        "5": 12.12,
         "fail": 68.49
       },
       "successRate": 31.51,
       "failureRate": 68.49,
-      "expectedGuessesWhenSolved": 3.915
+      "expectedGuessesWhenSolved": 3.914
     },
     "rankBinarySearch": {
       "counts": {

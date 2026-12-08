@@ -18,13 +18,12 @@
 // Usage:
 //   node scripts/analyze-info-sets.mjs
 
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { readGames } from "./lib/data.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const bgsPath = resolve(root, "src/boardly/bgs.cljs");
-const mechanicsPath = resolve(root, "src/boardly/mechanics.cljs");
 const outDir = resolve(root, "analysis");
 const outJson = resolve(outDir, "info-sets.json");
 const outMarkdown = resolve(outDir, "info-sets.md");
@@ -33,47 +32,26 @@ const MAX_GUESSES = 5;
 const TRIALS = 500_000;
 const SEED = 0x1f0f1e5;
 
-function unescapeString(value) {
-  return value.replace(/\\"/g, '"').replace(/\\\\/g, "\\");
-}
-
-function field(block, name) {
-  const match = block.match(
-    new RegExp(`:${name} "((?:[^"\\\\]|\\\\.)*)"`)
-  );
-  return match ? unescapeString(match[1]) : null;
-}
-
 async function loadGames() {
-  const [bgsSource, mechanicsSource] = await Promise.all([
-    readFile(bgsPath, "utf8"),
-    readFile(mechanicsPath, "utf8"),
-  ]);
+  const source = await readGames(root);
+  const games = source.map((game) => ({
+    id: game.id,
+    name: game.name,
+    rank: Number(game.rank),
+    minplayers: Number(game.minplayers),
+    maxplayers: Number(game.maxplayers),
+    playingtime: Number(game.playingtime),
+    year: Number(game.yearpublished),
+  }));
 
-  const games = [];
-  for (const match of bgsSource.matchAll(/\{:maxplayers[\s\S]*?\}/g)) {
-    const block = match[0];
-    games.push({
-      id: field(block, "id"),
-      name: field(block, "name"),
-      rank: Number(field(block, "rank")),
-      minplayers: Number(field(block, "minplayers")),
-      maxplayers: Number(field(block, "maxplayers")),
-      playingtime: Number(field(block, "playingtime")),
-      year: Number(field(block, "yearpublished")),
-    });
-  }
-
-  const mechanics = new Map();
-  for (const match of mechanicsSource.matchAll(/ "(\d+)" \[([^\]]*)\]/g)) {
-    const names = [...match[2].matchAll(/"((?:[^"\\]|\\.)*)"/g)].map(
-      (entry) => unescapeString(entry[1])
-    );
-    mechanics.set(match[1], names);
-  }
+  const mechanics = new Map(
+    source.map((game) => [game.id, game.mechanics ?? []])
+  );
 
   if (games.length !== 100) {
-    throw new Error(`Expected 100 games in ${bgsPath}, found ${games.length}`);
+    throw new Error(
+      `Expected 100 games in public/data/games.edn, found ${games.length}`
+    );
   }
   if (mechanics.size !== 100) {
     throw new Error(

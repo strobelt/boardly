@@ -2,213 +2,410 @@
   (:require [reagent.core :refer [atom]]
             [reagent.dom :as d]
             [cljs.reader :as reader]
+            [clojure.string :as str]
             ["react-select/creatable" :default Select]
-            [boardly.bgs :refer [bgs] :rename {bgs raw-bgs}]
-            [boardly.mechanics :refer [mechanics]]))
+            [boardly.logic :as logic]))
 
-(def bgs
-  (mapv (fn [g] (assoc g :mechanics (get mechanics (:id g) []))) raw-bgs))
+;; ---------------------------------------------------------------------------
+;; State
+
+(def games (atom []))
+(def daily-schedule (atom {}))
+(def data-state (atom :loading))
+(def load-error (atom nil))
 
 (def guesses (atom []))
 (def endgame-state (atom nil))
 (def modal-open? (atom false))
-(def max-guesses 5)
+(def stats-open? (atom false))
+(def gave-up? (atom false))
+(def hint (atom nil))
+(def guess-error (atom nil))
+(def share-status (atom nil))
+(def custom-game? (atom false))
 
-(defn brt-date []
-  (let [formatter (js/Intl.DateTimeFormat.
-                   "en-CA"
-                   #js {:timeZone "America/Sao_Paulo"
-                        :year "numeric"
-                        :month "2-digit"
-                        :day "2-digit"})]
-    (.format formatter (js/Date.))))
+(def daily-date (atom (logic/brt-date)))
+(def daily-storage-key "boardly-daily")
+(def stats-storage-key "boardly-stats")
+(def max-guesses logic/max-guesses)
 
-;; 32-bit FNV-1a hash. Used to turn the BRT date into a stable game index.
-(defn date-hash [s]
-  (loop [i 0 h 2166136261]
-    (if (< i (.-length s))
-      (recur (inc i)
-             (bit-and (js/Math.imul (bit-xor h (.charCodeAt s i)) 16777619)
-                      0xffffffff))
-      h)))
+;; ---------------------------------------------------------------------------
+;; Storage helpers
 
-(defn daily-game-for [date]
-  (nth bgs (mod (date-hash (str "boardly:" date)) (count bgs))))
+(defn safe-get-item [key]
+  (try (.getItem js/localStorage key) (catch :default _ nil)))
 
-(def daily-date (atom (brt-date)))
+(defn safe-set-item! [key value]
+  (try (.setItem js/localStorage key value) (catch :default _ nil)))
+
+(defn safe-remove-item! [key]
+  (try (.removeItem js/localStorage key) (catch :default _ nil)))
 
 (defn stored-mode []
-  (try
-    (if (= (.getItem js/localStorage "boardly-mode") "free") :free :daily)
-    (catch :default _ :daily)))
+  (if (= (safe-get-item "boardly-mode") "free") :free :daily))
 
 (def mode (atom (stored-mode)))
 
-(def chosen-game
-  (atom (if (= @mode :free)
-          (rand-nth bgs)
-          (daily-game-for @daily-date))))
+(defn read-stats []
+  (try
+    (if-let [raw (safe-get-item stats-storage-key)]
+      (merge logic/default-stats (reader/read-string raw))
+      logic/default-stats)
+    (catch :default _ logic/default-stats)))
+
+(def stats (atom (read-stats)))
+
+(defn write-stats! []
+  (safe-set-item! stats-storage-key (pr-str @stats)))
+
+(defn record-daily-result! [result guess-count]
+  (when (and (= @mode :daily) (not @custom-game?))
+    (let [next-stats (logic/updated-stats @stats {:date @daily-date
+                                                  :result result
+                                                  :guess-count guess-count})]
+      (when (not= next-stats @stats)
+        (reset! stats next-stats)
+        (write-stats!)))))
+
+;; ---------------------------------------------------------------------------
+;; Data loading
+
+(defn load-edn! [path]
+  (-> (js/fetch path #js {:cache "no-cache"})
+      (.then (fn [response]
+               (if (.-ok response)
+                 (.text response)
+                 (throw (js/Error. (str "HTTP " (.-status response) " for " path))))))
+      (.then (fn [text] (reader/read-string text)))))
+
+(defn daily-game-for [date]
+  (logic/daily-game-for @games @daily-schedule date))
+
+(defn active-games []
+  (let [active (vec (remove :archived @games))]
+    (if (seq active) active @games)))
+
+(def chosen-game (atom nil))
 
 (defn reset-game! [game]
   (reset! chosen-game game)
   (reset! guesses [])
   (reset! endgame-state nil)
-  (reset! modal-open? false))
+  (reset! modal-open? false)
+  (reset! stats-open? false)
+  (reset! gave-up? false)
+  (reset! hint nil)
+  (reset! guess-error nil)
+  (reset! share-status nil))
 
-(def daily-storage-key "boardly-daily")
+;; ---------------------------------------------------------------------------
+;; Daily state
 
 (defn read-daily-state []
   (try
-    (when-let [raw (.getItem js/localStorage daily-storage-key)]
+    (when-let [raw (safe-get-item daily-storage-key)]
       (let [data (reader/read-string raw)]
         (when (= (:date data) @daily-date) data)))
     (catch :default _ nil)))
 
 (defn write-daily-state! []
-  (when (= @mode :daily)
-    (try
-      (.setItem js/localStorage daily-storage-key
-                (pr-str {:date @daily-date
-                         :game-id (:id @chosen-game)
-                         :guesses (mapv :id @guesses)
-                         :state @endgame-state}))
-      (catch :default _ nil))))
+  (when (and (= @mode :daily) @chosen-game)
+    (safe-set-item! daily-storage-key
+                    (pr-str {:date @daily-date
+                             :game-id (:id @chosen-game)
+                             :guesses (mapv :id @guesses)
+                             :state @endgame-state
+                             :hint @hint
+                             :gave-up? @gave-up?}))))
 
 (defn clear-daily-state! []
-  (try
-    (.removeItem js/localStorage daily-storage-key)
-    (catch :default _ nil)))
+  (safe-remove-item! daily-storage-key))
 
 (defn restore-daily! []
-  (if-let [{:keys [state game-id] stored-guesses :guesses} (read-daily-state)]
+  (if-let [{:keys [state game-id] stored-hint :hint stored-gave-up :gave-up?
+            stored-guesses :guesses}
+           (read-daily-state)]
     (do
       (reset! chosen-game
-              (or (first (filter #(= (:id %) game-id) bgs))
+              (or (first (filter #(= (:id %) game-id) @games))
                   (daily-game-for @daily-date)))
       (reset! guesses
               (->> stored-guesses
                    (keep (fn [id]
-                           (when-let [game (first (filter #(= (:id %) id) bgs))]
+                           (when-let [game (first (filter #(= (:id %) id) @games))]
                              (assoc game ::guess-key (random-uuid)))))
                    vec))
       (reset! endgame-state state)
-      (reset! modal-open? false))
+      (reset! hint stored-hint)
+      (reset! gave-up? (boolean stored-gave-up))
+      (reset! modal-open? false)
+      (when state
+        (record-daily-result! state (count @guesses))))
     (do
       (clear-daily-state!)
       (reset-game! (daily-game-for @daily-date)))))
 
 (defn refresh-daily! []
-  (let [today (brt-date)]
-    (when (not= today @daily-date)
-      (reset! daily-date today)
-      (when (= @mode :daily)
-        (restore-daily!)))))
+  (when (= @data-state :ready)
+    (let [today (logic/brt-date)]
+      (when (not= today @daily-date)
+        (reset! daily-date today)
+        (when (and (= @mode :daily) (not @custom-game?))
+          (restore-daily!))))))
+
+;; ---------------------------------------------------------------------------
+;; Theme
+
+(defn stored-theme []
+  (safe-get-item "boardly-theme"))
+
+(defn system-dark? []
+  (try (.-matches (js/matchMedia "(prefers-color-scheme: dark)"))
+       (catch :default _ false)))
+
+(def theme-preference (atom (or (stored-theme) :system)))
+(def theme (atom (if (= @theme-preference :system)
+                   (if (system-dark?) "dark" "light")
+                   (name @theme-preference))))
+
+(defn apply-theme! []
+  (let [next-theme (if (= @theme-preference :system)
+                     (if (system-dark?) "dark" "light")
+                     (name @theme-preference))]
+    (reset! theme next-theme)
+    (.setAttribute js/document.documentElement "data-theme" next-theme)
+    (when-let [meta (.querySelector js/document "meta[name=theme-color]")]
+      (.setAttribute meta "content" (if (= next-theme "dark") "#141416" "#f7f7f5")))))
+
+(defn toggle-theme []
+  (reset! theme-preference (if (= @theme "dark") :light :dark))
+  (safe-set-item! "boardly-theme" (name @theme-preference))
+  (apply-theme!))
+
+(defonce system-theme-listener
+  (try
+    (.addEventListener (js/matchMedia "(prefers-color-scheme: dark)") "change"
+      (fn [_] (when (= @theme-preference :system) (apply-theme!))))
+    true
+    (catch :default _ false)))
+
+;; ---------------------------------------------------------------------------
+;; URL / custom games
+
+(defn url-param [key]
+  (try
+    (.get (js/URLSearchParams. (.-search js/window.location)) key)
+    (catch :default _ nil)))
+
+(defn custom-game-from-url []
+  (when (seq @games)
+    (or (when-let [id (url-param "game")]
+          (first (filter #(= (:id %) id) @games)))
+        (when-let [seed (url-param "seed")]
+          (nth @games (mod (logic/date-hash (str "seed:" seed)) (count @games)))))))
+
+(defn challenge-url [game]
+  (let [url (js/URL. (.-href js/window.location))]
+    (set! (.-search url) (str "?game=" (:id game)))
+    (.toString url)))
+
+;; ---------------------------------------------------------------------------
+;; Game flow
+
+(defn initialize-game! []
+  (if-let [custom (custom-game-from-url)]
+    (do
+      (reset! mode :free)
+      (reset! custom-game? true)
+      (reset-game! custom))
+    (do
+      (reset! custom-game? false)
+      (if (= @mode :daily)
+        (restore-daily!)
+        (reset-game! (rand-nth (active-games)))))))
+
+(defn load-data! []
+  (reset! data-state :loading)
+  (reset! load-error nil)
+  (-> (js/Promise.all
+       #js [(load-edn! "/data/games.edn")
+            (load-edn! "/data/daily.edn")])
+      (.then (fn [results]
+               (reset! games (aget results 0))
+               (reset! daily-schedule (or (aget results 1) {}))
+               (reset! daily-date (logic/brt-date))
+               (reset! data-state :ready)
+               (initialize-game!)))
+      (.catch (fn [error]
+                (reset! load-error (or (.-message error) (str error)))
+                (reset! data-state :error)))))
 
 (defn set-mode! [new-mode]
-  (when (not= new-mode @mode)
+  (when (and (= @data-state :ready)
+             (or (not= new-mode @mode) @custom-game?))
     (reset! mode new-mode)
-    (try
-      (.setItem js/localStorage "boardly-mode" (name new-mode))
-      (catch :default _ nil))
+    (reset! custom-game? false)
+    (safe-set-item! "boardly-mode" (name new-mode))
     (refresh-daily!)
     (if (= new-mode :daily)
       (restore-daily!)
-      (reset-game! (rand-nth bgs)))))
+      (reset-game! (rand-nth (active-games))))))
 
-(when (= @mode :daily)
-  (restore-daily!))
+(defn check-guess [guess-id]
+  (when (and guess-id @chosen-game (not @endgame-state))
+    (if-let [guess (first (filter (fn [game] (= (:id game) guess-id)) @games))]
+      (if (logic/duplicate-guess? @guesses guess)
+        (reset! guess-error "You already guessed that game.")
+        (do
+          (reset! guess-error nil)
+          (swap! guesses conj (assoc guess ::guess-key (random-uuid)))
+          (if (= guess @chosen-game)
+            (do
+              (reset! endgame-state :won)
+              (reset! modal-open? true)
+              (record-daily-result! :won (count @guesses)))
+            (when (>= (count @guesses) max-guesses)
+              (reset! endgame-state :lost)
+              (reset! modal-open? true)
+              (record-daily-result! :lost (count @guesses))))
+          (write-daily-state!)))
+      (reset! guess-error "That game is not in the list."))))
 
-(defonce daily-timer
-  (js/setInterval refresh-daily! 60000))
+(defn give-up! []
+  (when (and (not @endgame-state)
+             (js/confirm "Give up and reveal the answer?"))
+    (reset! gave-up? true)
+    (reset! endgame-state :lost)
+    (reset! modal-open? true)
+    (record-daily-result! :lost (count @guesses))
+    (write-daily-state!)))
 
-(defonce daily-listeners
-  (do
-    (.addEventListener js/document "visibilitychange"
-      (fn []
-        (when (= (.-visibilityState js/document) "visible")
-          (refresh-daily!))))
-    (.addEventListener js/window "focus"
-      (fn [] (refresh-daily!)))
-    true))
+(defn use-hint! []
+  (when (and (not @endgame-state) (>= (count @guesses) 3) (nil? @hint))
+    (if-let [next-hint (logic/pick-hint @chosen-game @guesses)]
+      (do
+        (reset! hint next-hint)
+        (reset! guess-error nil)
+        (write-daily-state!))
+      (reset! guess-error "No hints are available for this game."))))
 
-(defn current-theme []
-  (or (.getAttribute js/document.documentElement "data-theme") "light"))
+;; ---------------------------------------------------------------------------
+;; Sharing
 
-(def theme (atom (current-theme)))
+(defn fallback-copy! [text on-success on-failure]
+  (try
+    (let [element (.createElement js/document "textarea")]
+      (set! (.-value element) text)
+      (set! (.-position (.-style element)) "fixed")
+      (set! (.-opacity (.-style element)) "0")
+      (.appendChild (.-body js/document) element)
+      (.select element)
+      (let [ok (.execCommand js/document "copy")]
+        (.removeChild (.-body js/document) element)
+        (if ok (on-success) (on-failure))))
+    (catch :default _
+      (on-failure))))
 
-(defn toggle-theme []
-  (let [next-theme (if (= @theme "dark") "light" "dark")]
-    (reset! theme next-theme)
-    (.setAttribute js/document.documentElement "data-theme" next-theme)
-    (try
-      (.setItem js/localStorage "boardly-theme" next-theme)
-      (catch :default _ nil))))
+(defn copy-text! [text]
+  (let [on-success (fn []
+                     (reset! share-status "Copied!")
+                     (js/setTimeout #(reset! share-status nil) 2000))
+        on-failure (fn []
+                     (reset! share-status "Copy failed")
+                     (js/setTimeout #(reset! share-status nil) 2000))]
+    (if-let [clipboard (.-clipboard js/navigator)]
+      (-> (.writeText clipboard text)
+          (.then (fn [_] (on-success)))
+          (.catch (fn [_] (fallback-copy! text on-success on-failure))))
+      (fallback-copy! text on-success on-failure))))
 
-(defn close-modal []
-  (reset! modal-open? false))
+(defn share-result! []
+  (let [text (logic/share-text {:date @daily-date
+                                :mode @mode
+                                :guesses @guesses
+                                :game @chosen-game
+                                :result @endgame-state
+                                :hint-used? (boolean @hint)
+                                :gave-up? @gave-up?})]
+    (if (.-share js/navigator)
+      (try
+        (-> (.share js/navigator #js {:title "Boardly" :text text})
+            (.catch (fn [_] (copy-text! text))))
+        (catch :default _ (copy-text! text)))
+      (copy-text! text))))
+
+;; ---------------------------------------------------------------------------
+;; Formatting and small components
+
+(defn format-date [iso]
+  (try
+    (let [formatter (js/Intl.DateTimeFormat.
+                     "en-US"
+                     #js {:timeZone "UTC"
+                          :month "long"
+                          :day "numeric"
+                          :year "numeric"})]
+      (.format formatter (js/Date. (str iso "T12:00:00Z"))))
+    (catch :default _ iso)))
+
+(def countdown-seconds (atom (logic/seconds-until-brt-midnight)))
+
+(defonce countdown-timer
+  (js/setInterval
+   (fn []
+     (refresh-daily!)
+     (reset! countdown-seconds (logic/seconds-until-brt-midnight)))
+   1000))
+
+(defonce date-focus-listener
+  (.addEventListener js/window "focus" (fn [] (refresh-daily!))))
+
+(defonce date-visibility-listener
+  (.addEventListener js/document "visibilitychange"
+    (fn []
+      (when (= "visible" (.-visibilityState js/document))
+        (refresh-daily!)))))
+
+(defn countdown-value []
+  [:span {:class "countdown"} (logic/format-countdown @countdown-seconds)])
+
+(defn countdown-label []
+  [:span {:class "countdown"} "New puzzle in " (logic/format-countdown @countdown-seconds)])
+
+(defn credits []
+  [:p {:class "credits"} "made with ❤️ by "
+   [:a {:href "https://github.com/strobelt"} "strobelt"]])
 
 (defn bg-option-format [bg]
-  {:value (:id bg) :label (str (:name bg) " (" (:yearpublished bg) ")")})
+  {:value (:id bg)
+   :label (str (:name bg) " (" (:yearpublished bg) ")"
+               (when (:archived bg) " · archived"))})
 
-(def select-bg-options
-  (->> bgs
+(defn select-bg-options []
+  (->> @games
        (map bg-option-format)
        (sort-by :label)))
 
-(defn check-guess [guess-id]
-  (when (and guess-id (not @endgame-state))
-    (let [guess (first (filter (fn [bg] (= (:id bg) guess-id)) bgs))]
-      (swap! guesses conj (assoc guess ::guess-key (random-uuid)))
-      (if (= guess @chosen-game)
-        (do
-          (reset! endgame-state :won)
-          (reset! modal-open? true))
-        (when (>= (count @guesses) max-guesses)
-          (reset! endgame-state :lost)
-          (reset! modal-open? true)))
-      (write-daily-state!))))
+(defn game-image [game]
+  (or (:thumbnail game) (:image game)))
 
-(defn attribute-feedback [attribute value baseline]
-  (let [v (int value)
-        b (int baseline)
-        rank? (= "Rank" attribute)]
-    (cond
-      (= v b)
-      {:arrow "✅" :title "Exact match"}
+(defn game-full-image [game]
+  (or (:image game) (:thumbnail game)))
 
-      rank?
-      (if (> v b)
-        {:arrow "⬆️"
-         :label "Better rank"
-         :title "The answer is ranked higher (a smaller BGG rank number)."}
-        {:arrow "⬇️"
-         :label "Worse rank"
-         :title "The answer is ranked lower (a larger BGG rank number)."})
-
-      :else
-      (if (< v b)
-        {:arrow "⬆️"
-         :label "Higher"
-         :title "The answer's value is higher than this guess."}
-        {:arrow "⬇️"
-         :label "Lower"
-         :title "The answer's value is lower than this guess."}))))
+;; ---------------------------------------------------------------------------
+;; Feedback
 
 (defn attribute-card [attribute value baseline]
-  (let [{:keys [arrow label title]} (attribute-feedback attribute value baseline)]
+  (let [{:keys [arrow label title]} (logic/attribute-feedback attribute value baseline)]
     [:div {:key attribute
            :class (str "guess-attr" (when (= (int value) (int baseline)) " attr-match"))
-           :title title}
+           :title title
+           :aria-label (str attribute ": " value ". " title)}
      [:div {:class "attr-label"} attribute]
      [:div {:class "attr-value"} value]
-     [:div {:class "attr-hint"} (str arrow (when label (str " " label)))]]))
-
-(def guess-attrs
-  {:rank          "Rank"
-   :minplayers    "Min Players"
-   :maxplayers    "Max Players"
-   :playingtime   "Play Time"
-   :yearpublished "Year"})
+     [:div {:class "attr-hint"}
+      [:span {:aria-hidden "true"} arrow]
+      (when label (str " " label))]]))
 
 (defn bgg-url [game]
   (str "https://boardgamegeek.com/boardgame/" (:id game)))
@@ -224,9 +421,9 @@
 (defn matched-attributes []
   (->> @guesses
        (mapcat (fn [g]
-                 (for [a (keys guess-attrs)
+                 (for [a (keys logic/guess-attrs)
                        :when (= (a g) (a @chosen-game))]
-                   [(a guess-attrs) (a g)])))
+                   [(a logic/guess-attrs) (a g)])))
        (distinct)))
 
 (defn matched-mechanics []
@@ -249,36 +446,238 @@
 (defn render-guess [g]
   [:article {:key (str (::guess-key g)) :class "guess"}
    [:div {:class "guess-head"}
-    [:img {:src (:image g) :class "guess-cover" :alt (:name g) :loading "lazy"}]
+    [:img {:src (game-image g) :class "guess-cover" :alt (:name g)
+           :loading "lazy" :decoding "async" :width "56" :height "56"}]
     [:div
      [:div {:class "guess-name"} (:name g)]
      [:div {:class "guess-sub"}
       (str "#" (:rank g) " · " (:yearpublished g) " · ")
       [bgg-link g "BGG ↗"]]]]
    [:div {:class "attr-container"}
-    (map (fn [a] (attribute-card (a guess-attrs) (a g) (a @chosen-game))) (keys guess-attrs))]
+    (map (fn [a] (attribute-card (a logic/guess-attrs) (a g) (a @chosen-game)))
+         (keys logic/guess-attrs))]
    (mechanics-row g @chosen-game)])
 
 (defn answer-facts []
   [:div {:class "answer-facts"}
    [:div {:class "attr-container"}
-    (map (fn [a] (attribute-card (a guess-attrs) (a @chosen-game) (a @chosen-game))) (keys guess-attrs))]
+    (map (fn [a] (attribute-card (a logic/guess-attrs) (a @chosen-game) (a @chosen-game)))
+         (keys logic/guess-attrs))]
    (mechanics-row @chosen-game nil)])
 
-(defn credits []
-  [:p {:class "credits"} "made with ❤️ by "
-   [:a {:href "https://github.com/strobelt"} "strobelt"]])
+;; ---------------------------------------------------------------------------
+;; Rich reveal
 
-(defn format-date [iso]
-  (try
-    (let [formatter (js/Intl.DateTimeFormat.
-                     "en-US"
-                     #js {:timeZone "UTC"
-                          :month "long"
-                          :day "numeric"
-                          :year "numeric"})]
-      (.format formatter (js/Date. (str iso "T12:00:00Z"))))
-    (catch :default _ iso)))
+(defn format-number [value]
+  (when (seq value)
+    (let [number (js/parseFloat value)]
+      (when-not (js/isNaN number)
+        (.toFixed number 2)))))
+
+(defn related-games [game limit]
+  (let [hidden (set (:mechanics game))]
+    (->> @games
+         (remove #(= (:id %) (:id game)))
+         (map (fn [other] [other (count (filter hidden (:mechanics other)))]))
+         (filter #(pos? (second %)))
+         (sort-by second >)
+         (take limit)
+         (map first))))
+
+(defn rich-reveal [game]
+  (let [related (seq (related-games game 3))
+        weight (format-number (:weight game))
+        rating (format-number (:rating game))]
+    [:section {:class "rich-reveal"}
+     (when (seq (:description game))
+       [:details {:class "game-description"}
+        [:summary "About this game"]
+        [:p (:description game)]])
+     (when (seq (:designers game))
+       [:p {:class "game-credit"}
+        [:span {:class "game-credit-label"} "Designer"]
+        (str/join ", " (:designers game))])
+     (when (seq (:categories game))
+       [:div {:class "category-chips"}
+        (for [category (:categories game)]
+          [:span {:key category :class "category-chip"} category])])
+     (when (or weight rating)
+       [:p {:class "game-meta"}
+        (when weight (str "Weight " weight " / 5"))
+        (when (and weight rating) " · ")
+        (when rating (str "Rating " rating " / 10"))])
+     (when related
+       [:div {:class "related-games"}
+        [:h3 {:class "related-heading"} "Games with similar mechanics"]
+        [:ul {:class "related-list"}
+         (for [other related]
+           [:li {:key (:id other)}
+            [bgg-link other (:name other)]])]])]))
+
+;; ---------------------------------------------------------------------------
+;; Endgame and stats
+
+(defn result-actions []
+  [:div {:class "result-actions"}
+   [:button {:type "button" :class "primary-button" :on-click share-result!}
+    "Copy result"]
+   [:button {:type "button" :class "ghost-button"
+             :on-click #(copy-text! (challenge-url @chosen-game))}
+    "Copy challenge link"]
+   (when @share-status
+     [:span {:class "share-status" :role "status"} @share-status])])
+
+(defn stats-grid []
+  (let [played (:played @stats)
+        wins (:wins @stats)
+        win-rate (if (zero? played) 0 (js/Math.round (* 100 (/ wins played))))]
+    [:div {:class "stats-grid"}
+     [:div {:class "stat"}
+      [:span {:class "stat-value"} played]
+      [:span {:class "stat-label"} "Played"]]
+     [:div {:class "stat"}
+      [:span {:class "stat-value"} (str win-rate "%")]
+      [:span {:class "stat-label"} "Win rate"]]
+     [:div {:class "stat"}
+      [:span {:class "stat-value"} (:streak @stats)]
+      [:span {:class "stat-label"} "Current streak"]]
+     [:div {:class "stat"}
+      [:span {:class "stat-value"} (:max-streak @stats)]
+      [:span {:class "stat-label"} "Best streak"]]]))
+
+(defn distribution []
+  (let [values (:distribution @stats)
+        maximum (apply max 1 values)]
+    [:div {:class "distribution"}
+     (for [guess-count (range 1 (inc max-guesses))]
+       (let [count (get values (dec guess-count) 0)
+             width (if (zero? maximum) 0 (* 100 (/ count maximum)))]
+         [:div {:key guess-count :class "distribution-row"}
+          [:span {:class "distribution-label"} guess-count]
+          [:div {:class "distribution-track"}
+           [:div {:class "distribution-fill" :style {:width (str width "%")}}]]
+          [:span {:class "distribution-count"} count]]))]))
+
+(defn stats-content []
+  [:div {:class "stats-content"}
+   [:div {:class "stats-head"}
+    [:h2 {:id "stats-title" :class "endgame-title"} "Your stats"]
+    [:p {:class "endgame-sub"} "Daily puzzles only"]]
+   [stats-grid]
+   [:h3 {:class "stats-heading"} "Guess distribution"]
+   [distribution]
+   [:p {:class "stats-countdown"} [countdown-label]]
+   [:button {:type "button" :class "link-button"
+             :on-click (fn []
+                         (when (js/confirm "Reset your stats? This cannot be undone.")
+                           (reset! stats logic/default-stats)
+                           (write-stats!)))}
+    "Reset stats"]])
+
+(defn stats-modal []
+  (when @stats-open?
+    [:div {:class "overlay" :on-click #(reset! stats-open? false)}
+     [:div {:class "stats-container"
+            :role "dialog"
+            :aria-modal "true"
+            :aria-labelledby "stats-title"
+            :on-click (fn [e] (.stopPropagation e))}
+      [:button {:type "button" :class "modal-close"
+                :aria-label "Close stats" :title "Close"
+                :autoFocus true
+                :on-click #(reset! stats-open? false)} "×"]
+      [stats-content]]]))
+
+(defn render-endgame [state]
+  [:div {:key (:id @chosen-game) :class "endgame"
+         :role "dialog"
+         :aria-modal "true"
+         :aria-labelledby "endgame-title"
+         :on-click (fn [e] (.stopPropagation e))}
+   [:div {:class "game-container"}
+    [:button {:type "button" :class "modal-close"
+              :aria-label "Close result" :title "Close"
+              :autoFocus true
+              :on-click #(reset! modal-open? false)} "×"]
+    [:div {:class "endgame-badge"} (if (= state :won) "🎉" "😅")]
+    [:h2 {:id "endgame-title" :class "endgame-title"}
+     (if (= state :won)
+       "You got it!"
+       (if @gave-up? "You gave up" "Better luck next time"))]
+    [:p {:class "endgame-sub"}
+     (if (= state :won)
+       (str "Solved in " (count @guesses) " guesses"
+            (when @hint " (with a hint)"))
+       "The game was")]
+    [:img {:src (game-full-image @chosen-game) :class "game-image"
+           :alt (:name @chosen-game) :loading "lazy" :decoding "async"}]
+    [:h3 {:class "endgame-name"} (:name @chosen-game)]
+    [:p {:class "answer-meta"}
+     (str "#" (:rank @chosen-game) " · " (:yearpublished @chosen-game) " · ")
+     [bgg-link @chosen-game "View on BGG ↗"]]
+    [answer-facts]
+    [rich-reveal @chosen-game]
+    [result-actions]
+    [:button {:type "button" :class "ghost-button stats-link"
+              :on-click (fn []
+                          (reset! modal-open? false)
+                          (reset! stats-open? true))}
+     "View stats"]
+    (if (= @mode :free)
+      [:button {:type "button" :class "primary-button"
+                :on-click (fn []
+                            (reset! custom-game? false)
+                            (reset-game! (rand-nth (active-games))))}
+       "Play again"]
+      [:p {:class "endgame-note"}
+       "Next daily puzzle in " [countdown-value]])
+    (credits)]])
+
+(defn answer-card []
+  (when @endgame-state
+    [:section {:class "answer-card" :aria-live "polite"}
+     [:div {:class "answer-card-head"}
+      [:span {:class "answer-card-badge"}
+       (if (= @endgame-state :won) "🎉" "😅")]
+      [:div {:class "answer-card-heading"}
+       [:p {:class "answer-card-kicker"} "The answer was"]
+       [:h2 {:class "answer-card-title"} (:name @chosen-game)]
+       [:p {:class "answer-card-meta"}
+        (str "#" (:rank @chosen-game) " · " (:yearpublished @chosen-game) " · ")
+        [bgg-link @chosen-game "BGG ↗"]]]]
+     [:div {:class "answer-card-body"}
+      [:img {:src (game-full-image @chosen-game) :class "answer-card-image"
+             :alt (:name @chosen-game) :loading "lazy" :decoding "async"}]
+      [answer-facts]]
+     [rich-reveal @chosen-game]
+     [result-actions]]))
+
+;; ---------------------------------------------------------------------------
+;; Navigation and onboarding
+
+(defn stored-onboarded? []
+  (= "1" (safe-get-item "boardly-onboarded")))
+
+(def howto-open? (atom (not (stored-onboarded?))))
+
+(defn mark-onboarded! []
+  (safe-set-item! "boardly-onboarded" "1"))
+
+(defn how-to-play []
+  [:details {:class "howto" :open (boolean @howto-open?)}
+   [:summary {:class "howto-summary"
+              :on-click (fn [_]
+                          (swap! howto-open? not)
+                          (mark-onboarded!))}
+    "How to play"]
+   [:div {:class "howto-body"}
+    [:p "Boardly is a Wordle-style guessing game. Find the hidden game from the BGG Top 100 in up to five guesses."]
+    [:ul {:class "howto-list"}
+     [:li "Green means the value matches the hidden game exactly."]
+     [:li "⬆️ and ⬇️ show whether the hidden game's value is higher or lower than your guess."]
+     [:li "For rank, #1 is best. The label tells you whether the answer is slightly, clearly, or much better or worse."]
+     [:li "After three guesses you can reveal one hint. Daily mode resets at midnight in Brasília time (BRT)."]
+     [:li "When the game ends you can copy your result or a challenge link for a friend."]]]])
 
 (defn mode-switch []
   [:div {:class "mode-switch" :role "group" :aria-label "Game mode"}
@@ -292,17 +691,6 @@
              :aria-pressed (= @mode :free)
              :on-click #(set-mode! :free)}
     "Free play"]])
-
-(defn how-to-play []
-  [:details {:class "howto"}
-   [:summary {:class "howto-summary"} "How to play"]
-   [:div {:class "howto-body"}
-    [:p "Boardly is a Wordle-style guessing game. Find the hidden game from the BGG Top 100 in up to five guesses."]
-    [:ul {:class "howto-list"}
-     [:li "Green means the value matches the hidden game exactly."]
-     [:li "⬆️ and ⬇️ show whether the hidden game's value is higher or lower than your guess."]
-     [:li "For rank, #1 is best. “Better rank” means the hidden game has a smaller BGG rank number."]
-     [:li "Daily mode gives everyone the same puzzle and resets at midnight in Brasília time (BRT)."]]]])
 
 (defn theme-toggle []
   (let [dark? (= @theme "dark")]
@@ -321,6 +709,9 @@
               :stroke "currentColor" :stroke-width "2"
               :stroke-linecap "round" :stroke-linejoin "round"}
         [:path {:d "M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"}]])]))
+
+;; ---------------------------------------------------------------------------
+;; Panels
 
 (defn sidebar []
   (let [attrs (matched-attributes)
@@ -345,113 +736,109 @@
              (for [mechanic matched]
                [:span {:key mechanic :class "mechanic-chip mechanic-match"} mechanic])]])])]]))
 
-(defn render-endgame [state]
-  [:div {:key (:id @chosen-game) :class "endgame"
-         :on-click (fn [e] (.stopPropagation e))}
-   [:div {:class "game-container"}
-    [:button {:type "button" :class "modal-close"
-              :aria-label "Close result" :title "Close"
-              :on-click close-modal} "×"]
-    [:div {:class "endgame-badge"} (if (= state :won) "🎉" "😅")]
-    [:h2 {:class "endgame-title"}
-     (if (= state :won) "You got it!" "Better luck next time")]
-    [:p {:class "endgame-sub"}
-     (if (= state :won)
-       (str "Solved in " (count @guesses) " guesses")
-       "The game was")]
-    [:img {:src (:image @chosen-game) :class "game-image" :alt (:name @chosen-game)}]
-    [:h3 {:class "endgame-name"} (:name @chosen-game)]
-    [:p {:class "answer-meta"}
-     (str "#" (:rank @chosen-game) " · " (:yearpublished @chosen-game) " · ")
-     [bgg-link @chosen-game "View on BGG ↗"]]
-    [answer-facts]
-    (if (= @mode :free)
-      [:button {:type "button" :class "primary-button"
-                :on-click (fn [] (reset-game! (rand-nth bgs)))}
-       "Play again"]
-      [:p {:class "endgame-note"}
-       "A new daily challenge arrives at midnight (BRT)."])
-    (credits)]])
+(defn search-panel []
+  [:section {:class (str "search-panel"
+                         (when @endgame-state " search-panel--deprecated"))}
+   [:div {:class "search-heading"}
+    [:label {:class "search-label" :for "game-search"}
+     (if @endgame-state "Game over" "Guess a game")]
+    (when @endgame-state
+      [:span {:class "search-deprecated-badge"} "Search disabled"])]
+   (when @endgame-state
+     [:p {:class "search-deprecated-note"}
+      "The game is finished — see the answer below."])
+   (when (and (not @endgame-state) (>= (count @guesses) 3) (nil? @hint))
+     [:div {:class "hint-action"}
+      [:button {:type "button" :class "ghost-button hint-button"
+                :on-click use-hint!}
+       "Reveal a hint"]])
+   (when @hint
+     [:div {:class "hint-panel" :aria-live "polite"}
+      [:span {:class "hint-label"} (str (:label @hint) " hint")]
+      [:span {:class "hint-text"} (:text @hint)]])
+   (when @guess-error
+     [:p {:class "guess-error" :role "status"} @guess-error])
+   [:> Select {:key (str (:id @chosen-game) "-" (count @guesses))
+               :options (select-bg-options)
+               :classNamePrefix "bg-select"
+               :inputId "game-search"
+               :aria-label "Search board games"
+               :placeholder (if @endgame-state
+                              "Search disabled"
+                              "Search board games...")
+               :isSearchable true
+               :autoFocus true
+               :isDisabled (boolean @endgame-state)
+               :menuShouldScrollIntoView false
+               :captureMenuScroll true
+               :closeMenuOnSelect true
+               :isValidNewOption (fn [] nil)
+               :on-change (fn [e] (check-guess (-> e .-value)))}]])
 
-(defn answer-card []
-  (when @endgame-state
-    [:section {:class "answer-card" :aria-live "polite"}
-     [:div {:class "answer-card-head"}
-      [:span {:class "answer-card-badge"}
-       (if (= @endgame-state :won) "🎉" "😅")]
-      [:div {:class "answer-card-heading"}
-       [:p {:class "answer-card-kicker"} "The answer was"]
-       [:h2 {:class "answer-card-title"} (:name @chosen-game)]
-       [:p {:class "answer-card-meta"}
-        (str "#" (:rank @chosen-game) " · " (:yearpublished @chosen-game) " · ")
-        [bgg-link @chosen-game "BGG ↗"]]]]
-     [:div {:class "answer-card-body"}
-      [:img {:src (:image @chosen-game) :class "answer-card-image"
-             :alt (:name @chosen-game)}]
-      [answer-facts]]]))
+(defn ready-page []
+  [:div {:class "layout"}
+   [:main {:class "main"}
+    [:div {:class "mode-bar"}
+     [mode-switch]
+     [:span {:class "mode-hint"}
+      (cond
+        @custom-game? (str "Custom challenge · " (:name @chosen-game))
+        (= @mode :daily) [:span (str "Daily challenge · " (format-date @daily-date) " · ") [countdown-label]]
+        :else "Random game · play as many as you like")]]
+    [how-to-play]
+    [search-panel]
+    [answer-card]
+    [:div {:class "guesses"}
+     (map render-guess (reverse @guesses))]]
+   [sidebar]])
+
+(defn loading-page []
+  [:div {:class "layout"}
+   [:main {:class "main"}
+    [:section {:class "search-panel"}
+     (if (= @data-state :error)
+       [:div {:class "load-error" :role "alert"}
+        [:h2 {:class "panel-title"} "Could not load the game data"]
+        [:p {:class "panel-empty"} @load-error]
+        [:button {:type "button" :class "primary-button" :on-click load-data!}
+         "Try again"]]
+       [:p {:class "panel-empty"} "Loading games…"])]]
+   [:aside {:class "sidebar"}]])
 
 (defn home-page []
   [:div
    (when (and @endgame-state @modal-open?)
-     [:div {:class "overlay" :on-click close-modal}
+     [:div {:class "overlay" :on-click #(reset! modal-open? false)}
       (render-endgame @endgame-state)])
+   [stats-modal]
 
    [:header {:class "site-header"}
     [:div
      [:h1 {:class "wordmark"} "Boardly"]
      [:p {:class "tagline"} "Guess the hidden board game from the BGG Top 100 in five tries."]]
     [:div {:class "header-actions"}
-     (when (= @mode :free)
+     (when (and (= @mode :free) (= @data-state :ready) (not @custom-game?))
        [:button {:type "button" :class "ghost-button"
-                 :on-click (fn [] (reset-game! (rand-nth bgs)))}
+                 :on-click (fn [] (reset-game! (rand-nth (active-games))))}
         "New game"])
+     (when (and (not @endgame-state) @chosen-game (pos? (count @guesses)))
+       [:button {:type "button" :class "ghost-button" :on-click give-up!}
+        "Give up"])
      (when @endgame-state
        [:button {:type "button" :class "ghost-button"
                  :on-click (fn [] (reset! modal-open? true))}
         "Show result"])
+     [:button {:type "button" :class "ghost-button"
+               :on-click (fn [] (reset! stats-open? true))}
+      "Stats"]
      [:div {:class "guess-amount"} "Guesses " (count @guesses) "/" max-guesses]
      [theme-toggle]]]
 
-   [:div {:class "layout"}
-    [:main {:class "main"}
-     [:div {:class "mode-bar"}
-      [mode-switch]
-      [:span {:class "mode-hint"}
-       (if (= @mode :daily)
-         (str "Daily challenge · " (format-date @daily-date))
-         "Random game · play as many as you like")]]
-     [how-to-play]
-     [:section {:class (str "search-panel"
-                            (when @endgame-state " search-panel--deprecated"))}
-      [:div {:class "search-heading"}
-       [:label {:class "search-label" :for "game-search"}
-        (if @endgame-state "Game over" "Guess a game")]
-       (when @endgame-state
-         [:span {:class "search-deprecated-badge"} "Search disabled"])]
-      (when @endgame-state
-        [:p {:class "search-deprecated-note"}
-         "The game is finished — see the answer below."])
-      [:> Select {:key (str (:id @chosen-game) "-" (count @guesses))
-                  :options select-bg-options
-                  :classNamePrefix "bg-select"
-                  :inputId "game-search"
-                  :placeholder (if @endgame-state
-                                 "Search disabled"
-                                 "Search board games...")
-                  :isSearchable true
-                  :autoFocus true
-                  :isDisabled (boolean @endgame-state)
-                  :menuShouldScrollIntoView false
-                  :captureMenuScroll true
-                  :closeMenuOnSelect true
-                  :isValidNewOption (fn [] nil)
-                  :on-change (fn [e] (check-guess (-> e .-value)))}]]
-     [answer-card]
-     [:div {:class "guesses"}
-      (map render-guess (reverse @guesses))]]
-    [sidebar]]])
+   (if (= @data-state :ready)
+     [ready-page]
+     [loading-page])])
 
-;; -------------------------
+;; ---------------------------------------------------------------------------
 ;; Initialize app
 
 (defn mount-root []
@@ -460,5 +847,15 @@
              [:footer {:class "site-footer"}
               (credits)]] (.getElementById js/document "app")))
 
+(defonce escape-listener
+  (.addEventListener js/document "keydown"
+    (fn [event]
+      (when (= (.-key event) "Escape")
+        (reset! modal-open? false)
+        (reset! stats-open? false)))))
+
 (defn ^:export init! []
-  (mount-root))
+  (apply-theme!)
+  (mark-onboarded!)
+  (mount-root)
+  (load-data!))

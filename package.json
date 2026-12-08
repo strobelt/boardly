@@ -1,4 +1,18 @@
 {
+  "name": "boardly",
+  "private": true,
+  "scripts": {
+    "dev": "shadow-cljs watch app",
+    "build": "shadow-cljs release app",
+    "test": "shadow-cljs compile test",
+    "validate-data": "node scripts/validate-data.mjs",
+    "refresh-data": "node scripts/fetch-top100.mjs",
+    "refresh-mechanics": "node scripts/fetch-mechanics.mjs",
+    "refresh-metadata": "node scripts/enrich-data.mjs",
+    "build-schedule": "node scripts/build-daily-schedule.mjs",
+    "analyze:distribution": "node scripts/analyze-guess-distribution.mjs",
+    "analyze:info-sets": "node scripts/analyze-info-sets.mjs"
+  },
   "devDependencies": {
     "shadow-cljs": "^2.19.2"
   },
