@@ -57,21 +57,10 @@ body {
     Helvetica, Arial, sans-serif;
   font-size: 16px;
   line-height: 1.5;
-  background:
-    radial-gradient(circle at 12% -8%, rgba(37, 99, 235, 0.13), transparent 38%),
-    radial-gradient(circle at 92% 2%, rgba(125, 211, 252, 0.12), transparent 34%),
-    var(--bg);
-  background-attachment: fixed;
+  background: var(--bg);
   color: var(--text);
   -webkit-font-smoothing: antialiased;
   transition: background-color 0.2s ease, color 0.2s ease;
-}
-
-html[data-theme="dark"] body {
-  background:
-    radial-gradient(circle at 10% -10%, rgba(37, 99, 235, 0.28), transparent 40%),
-    radial-gradient(circle at 94% 0%, rgba(56, 189, 248, 0.16), transparent 36%),
-    var(--bg);
 }
 
 ::selection {

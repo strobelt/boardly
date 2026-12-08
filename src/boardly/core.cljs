@@ -680,7 +680,7 @@
                 :autoFocus true
                 :on-click close-howto!} "×"]
       [:div {:class "howto-content"}
-       [:h2 {:id "howto-title" :class "howto-title"} "How to play"]
+       [:h2 {:id "howto-title" :class "howto-title"} "How to play?"]
        [:p "Boardly is a Wordle-style guessing game. Find the hidden game from the BGG Top 100 in up to five guesses."]
        [:ul {:class "howto-list"}
         [:li "Blue means the value matches the hidden game exactly."]
@@ -830,7 +830,7 @@
      [:p {:class "tagline"} "Guess the hidden board game from the BGG Top 100 in five tries."]
      [:button {:type "button" :class "link-button howto-link"
                :on-click (fn [] (reset! howto-open? true))}
-      "How to play"]]
+      "How to play?"]]
     [:div {:class "header-actions"}
      (when (and (= @mode :free) (= @data-state :ready) (not @custom-game?))
        [:button {:type "button" :class "ghost-button"
