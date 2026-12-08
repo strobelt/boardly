@@ -25,6 +25,8 @@
 (def custom-game? (atom false))
 (def archive-date (atom nil))
 (def archive-open? (atom false))
+(def result-image-url (atom nil))
+(def image-open? (atom false))
 
 (def daily-date (atom (logic/brt-date)))
 (def daily-storage-key "boardly-daily")
@@ -98,7 +100,9 @@
   (reset! gave-up? false)
   (reset! hint nil)
   (reset! guess-error nil)
-  (reset! share-status nil))
+  (reset! share-status nil)
+  (reset! image-open? false)
+  (reset! result-image-url nil))
 
 ;; ---------------------------------------------------------------------------
 ;; Daily state
@@ -413,8 +417,6 @@
             value (get guess attribute)
             {:keys [arrow]} (logic/attribute-feedback label value (get @chosen-game attribute))]
         {:attribute attribute
-         :label (get image-column-labels attribute label)
-         :value value
          :arrow arrow}))))
 
 (defn result-outcome []
@@ -482,7 +484,7 @@
         (.fillText ctx (get image-column-labels attribute)
                    (+ x (/ cell 2)) (- start-y 20))))
     (doseq [[row-index row] (map-indexed vector rows)
-            [col-index {:keys [arrow value]}] (map-indexed vector row)]
+            [col-index {:keys [arrow]}] (map-indexed vector row)]
       (let [x (+ start-x (* col-index (+ cell gap)))
             y (+ start-y (* row-index (+ cell gap)))
             match? (= arrow "✅")
@@ -500,21 +502,14 @@
           (.stroke ctx))
         (set! (.-textAlign ctx) "center")
         (set! (.-textBaseline ctx) "middle")
-        (set! (.-fillStyle ctx) (if match? "#ffffff" "#eaf1ff"))
-        (set! (.-font ctx) (canvas-font "700" 26))
-        (.fillText ctx (str value) (+ x (/ cell 2)) (+ y 34))
-        (set! (.-fillStyle ctx) (if match? "#bfdbfe" "#93a1ba"))
-        (set! (.-font ctx) (canvas-font "600" 17))
-        (.fillText ctx indicator (+ x (/ cell 2)) (+ y 64))))
+        (set! (.-fillStyle ctx) (if match? "#ffffff" "#93a1ba"))
+        (set! (.-font ctx) (canvas-font "700" 34))
+        (.fillText ctx indicator (+ x (/ cell 2)) (+ y (/ cell 2) 2))))
     (set! (.-textBaseline ctx) "alphabetic")
     (set! (.-textAlign ctx) "center")
-    (set! (.-fillStyle ctx) "#7f8ca3")
-    (let [legend "Blue = exact match   ▲ answer is higher/better   ▼ answer is lower/worse"]
-      (set! (.-font ctx) (canvas-font "500" (fit-font-size ctx legend 960 "500" 21)))
-      (.fillText ctx legend (/ size 2) (+ start-y grid-height 46)))
     (set! (.-fillStyle ctx) "#eaf1ff")
     (set! (.-font ctx) (canvas-font "700" 44))
-    (.fillText ctx (result-outcome) (/ size 2) (+ start-y grid-height 100))
+    (.fillText ctx (result-outcome) (/ size 2) (+ start-y grid-height 84))
     (set! (.-fillStyle ctx) "#93a1ba")
     (set! (.-font ctx) (canvas-font "600" 28))
     (.fillText ctx "Can you beat it?" (/ size 2) 900)
@@ -540,47 +535,24 @@
     (.fillText ctx "BGG Top 100 · One puzzle a day" (/ size 2) 1046)
     canvas))
 
-(defn download-blob! [blob filename]
-  (let [url (js/URL.createObjectURL blob)
-        link (.createElement js/document "a")]
-    (set! (.-href link) url)
-    (set! (.-download link) filename)
-    (.appendChild (.-body js/document) link)
-    (.click link)
-    (.remove link)
-    (js/setTimeout #(js/URL.revokeObjectURL url) 1000)))
-
 (defn result-image-filename []
   (str "boardly-" (or @archive-date @daily-date) ".png"))
 
-(defn share-result-image! []
-  (.toBlob (render-result-canvas)
-           (fn [blob]
-             (when blob
-               (let [filename (result-image-filename)
-                     file (js/File. #js [blob] filename #js {:type "image/png"})
-                     data #js {:files #js [file]
-                               :title "Boardly"
-                               :text (str "Boardly · " (image-date-label))}
-                     nav js/navigator
-                     can-share? (and (.-share nav)
-                                     (.-canShare nav)
-                                     (try (.canShare nav data)
-                                          (catch :default _ false)))]
-                 (if can-share?
-                   (-> (.share nav data)
-                       (.then (fn []
-                                (reset! share-status "Image shared!")
-                                (js/setTimeout #(reset! share-status nil) 2500)))
-                       (.catch (fn [_]
-                                 (download-blob! blob filename)
-                                 (reset! share-status "Image saved!")
-                                 (js/setTimeout #(reset! share-status nil) 2500))))
-                   (do
-                     (download-blob! blob filename)
-                     (reset! share-status "Image saved!")
-                     (js/setTimeout #(reset! share-status nil) 2500))))))
-           "image/png"))
+(defn open-result-image! []
+  (reset! result-image-url (.toDataURL (render-result-canvas) "image/png"))
+  (reset! share-status nil)
+  (reset! image-open? true))
+
+(defn save-result-image! []
+  (when @result-image-url
+    (let [link (.createElement js/document "a")]
+      (set! (.-href link) @result-image-url)
+      (set! (.-download link) (result-image-filename))
+      (.appendChild (.-body js/document) link)
+      (.click link)
+      (.remove link)
+      (reset! share-status "Image saved!")
+      (js/setTimeout #(reset! share-status nil) 2500))))
 
 ;; ---------------------------------------------------------------------------
 ;; Formatting and small components
@@ -769,7 +741,7 @@
   [:div {:class "result-actions"}
    [:button {:type "button" :class "primary-button" :on-click share-result!}
     "Copy result"]
-   [:button {:type "button" :class "ghost-button" :on-click share-result-image!}
+   [:button {:type "button" :class "ghost-button" :on-click open-result-image!}
     "Share image"]
    [:button {:type "button" :class "ghost-button"
              :on-click #(copy-text! (challenge-url @chosen-game))}
@@ -878,6 +850,32 @@
                        :aria-pressed (= date @archive-date)
                        :on-click #(open-archive! date)}
               (logic/day-of-month date)])]])]]]))
+
+(defn result-image-modal []
+  (when @image-open?
+    [:div {:class "overlay" :on-click #(reset! image-open? false)}
+     [:div {:class "image-modal"
+            :role "dialog"
+            :aria-modal "true"
+            :aria-labelledby "image-title"
+            :on-click (fn [e] (.stopPropagation e))}
+      [:button {:type "button" :class "modal-close"
+                :aria-label "Close image preview" :title "Close"
+                :autoFocus true
+                :on-click #(reset! image-open? false)} "×"]
+      [:div {:class "image-modal-content"}
+       [:h2 {:id "image-title" :class "howto-title"} "Share your result"]
+       [:img {:src @result-image-url :class "result-image-preview"
+              :alt "Boardly result card"}]
+       [:div {:class "image-actions"}
+        [:button {:type "button" :class "primary-button"
+                  :on-click save-result-image!}
+         "Save image"]
+        [:button {:type "button" :class "ghost-button"
+                  :on-click #(reset! image-open? false)}
+         "Close"]
+        (when @share-status
+          [:span {:class "share-status" :role "status"} @share-status])]]]]))
 
 (defn render-endgame [state]
   [:div {:key (:id @chosen-game) :class "endgame"
@@ -1131,6 +1129,7 @@
       (render-endgame @endgame-state)])
    [stats-modal]
    [archive-modal]
+   [result-image-modal]
    [how-to-play]
 
    [:header {:class "site-header"}
@@ -1186,6 +1185,7 @@
         (reset! modal-open? false)
         (reset! stats-open? false)
         (reset! archive-open? false)
+        (reset! image-open? false)
         (when @howto-open? (close-howto!))))))
 
 (defn ^:export init! []

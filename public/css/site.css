@@ -1339,6 +1339,55 @@ html[data-theme="dark"] .guess-error {
   color: var(--accent-contrast);
 }
 
+/* Result image preview */
+
+.image-modal {
+  position: relative;
+  width: 100%;
+  max-width: 600px;
+  max-height: 92vh;
+  overflow: auto;
+  padding: 22px;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  background: var(--surface);
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.25);
+}
+
+.image-modal::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 3px;
+  background: linear-gradient(90deg, var(--accent), #7dd3fc);
+}
+
+.image-modal-content {
+  text-align: center;
+}
+
+.result-image-preview {
+  display: block;
+  width: 100%;
+  margin-top: 14px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: #0b1020;
+}
+
+.image-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 18px;
+}
+
+.image-actions .primary-button {
+  margin-top: 0;
+}
+
 /* Utilities */
 
 .sr-only {
@@ -1421,7 +1470,8 @@ html[data-theme="dark"] .guess-error {
   .game-container,
   .stats-container,
   .howto-modal,
-  .archive-container {
+  .archive-container,
+  .image-modal {
     padding: 22px 18px;
   }
 
