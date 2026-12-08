@@ -48,6 +48,7 @@ html[data-theme="dark"] {
 }
 
 html {
+  font-size: 17px;
   -webkit-text-size-adjust: 100%;
 }
 
@@ -55,7 +56,7 @@ body {
   margin: 0;
   font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
     Helvetica, Arial, sans-serif;
-  font-size: 16px;
+  font-size: 1rem;
   line-height: 1.5;
   background: var(--bg);
   color: var(--text);
@@ -1280,6 +1281,10 @@ html[data-theme="dark"] .guess-error {
 }
 
 @media (max-width: 560px) {
+  html {
+    font-size: 16px;
+  }
+
   .app {
     padding: 28px 16px 56px;
   }
