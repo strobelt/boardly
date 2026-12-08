@@ -87,6 +87,28 @@
     (is (.includes text "Solved in 1/5"))
     (is (not (.includes text "Secret")))))
 
+(deftest share-text-uses-the-play-url
+  (let [text (logic/share-text {:date "2026-12-06"
+                                :mode :daily
+                                :guesses []
+                                :game {}
+                                :result :lost
+                                :url "https://example.com/?d=2026-12-06"})]
+    (is (.includes text "https://example.com/?d=2026-12-06"))))
+
+(deftest past-dates-exclude-today-and-future
+  (let [schedule {"2026-12-05" "a"
+                  "2026-12-06" "b"
+                  "2026-12-07" "c"
+                  "2026-12-08" "d"}]
+    (is (= ["2026-12-06" "2026-12-05"]
+           (logic/past-dates schedule "2026-12-07")))
+    (is (= [] (logic/past-dates schedule "2025-01-01")))))
+
+(deftest archive-date-labels
+  (is (= "December 2026" (logic/month-label "2026-12-07")))
+  (is (= 7 (logic/day-of-month "2026-12-07"))))
+
 (deftest stats-track-streaks-and-distribution
   (let [first-win (logic/updated-stats logic/default-stats
                                        {:date "2026-12-07" :result :won :guess-count 3})

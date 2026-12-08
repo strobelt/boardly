@@ -17,12 +17,15 @@ Play it [here](https://public-cool-wind-6543.fly.dev/).
 - **Give up** — reveal the answer when you are stuck.
 - **Rich reveal** — cover image, description, designer, categories, weight,
   rating, and games with similar mechanics.
-- **Shareable results** — spoiler-free emoji grid plus a challenge link.
+- **Shareable results** — spoiler-free emoji grid, a generated result image with
+  a play link, and challenge links.
+- **Past puzzle archive** — replay any earlier daily from the Archive; archive
+  games do not affect stats.
 - **Stats** — games played, win rate, streaks, and guess distribution, stored
   locally.
 - **Custom challenges** — a shareable `?c=<token>` link opens a specific game
-  without exposing its BGG id, and `?seed=<anything>` opens a repeatable random
-  game.
+  without exposing its BGG id, `?seed=<anything>` opens a repeatable random
+  game, and `?d=YYYY-MM-DD` opens a past daily from the archive.
 - **Onboarding** — a “How to play” modal for first-time players, also available
   from the header.
 - **Theme** — light/dark toggle that follows the system preference by default.

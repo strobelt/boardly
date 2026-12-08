@@ -23,6 +23,8 @@
 (def guess-error (atom nil))
 (def share-status (atom nil))
 (def custom-game? (atom false))
+(def archive-date (atom nil))
+(def archive-open? (atom false))
 
 (def daily-date (atom (logic/brt-date)))
 (def daily-storage-key "boardly-daily")
@@ -59,7 +61,7 @@
   (safe-set-item! stats-storage-key (pr-str @stats)))
 
 (defn record-daily-result! [result guess-count]
-  (when (and (= @mode :daily) (not @custom-game?))
+  (when (and (= @mode :daily) (not @custom-game?) (nil? @archive-date))
     (let [next-stats (logic/updated-stats @stats {:date @daily-date
                                                   :result result
                                                   :guess-count guess-count})]
@@ -109,7 +111,7 @@
     (catch :default _ nil)))
 
 (defn write-daily-state! []
-  (when (and (= @mode :daily) @chosen-game)
+  (when (and (= @mode :daily) @chosen-game (nil? @archive-date))
     (safe-set-item! daily-storage-key
                     (pr-str {:date @daily-date
                              :game-id (:id @chosen-game)
@@ -150,7 +152,7 @@
     (let [today (logic/brt-date)]
       (when (not= today @daily-date)
         (reset! daily-date today)
-        (when (and (= @mode :daily) (not @custom-game?))
+        (when (and (= @mode :daily) (not @custom-game?) (nil? @archive-date))
           (restore-daily!))))))
 
 ;; ---------------------------------------------------------------------------
@@ -174,8 +176,8 @@
                      (name @theme-preference))]
     (reset! theme next-theme)
     (.setAttribute js/document.documentElement "data-theme" next-theme)
-    (when-let [meta (.querySelector js/document "meta[name=theme-color]")]
-      (.setAttribute meta "content" (if (= next-theme "dark") "#141416" "#f7f7f5")))))
+    (doseq [meta (array-seq (.querySelectorAll js/document "meta[name=theme-color]"))]
+      (.setAttribute meta "content" (if (= next-theme "dark") "#0b1020" "#f4f7fb")))))
 
 (defn toggle-theme []
   (reset! theme-preference (if (= @theme "dark") :light :dark))
@@ -210,6 +212,46 @@
     (.toString url)))
 
 ;; ---------------------------------------------------------------------------
+;; Archive
+
+(defn archive-date-from-url []
+  (when-let [date (url-param "d")]
+    (when (and (re-matches #"\d{4}-\d{2}-\d{2}" date)
+               (contains? @daily-schedule date)
+               (neg? (compare date (logic/brt-date))))
+      date)))
+
+(defn sync-url! []
+  (try
+    (let [url (js/URL. (.-href js/window.location))]
+      (cond
+        @archive-date (set! (.-search url) (str "?d=" @archive-date))
+        @custom-game? nil
+        :else (set! (.-search url) ""))
+      (.replaceState js/history nil "" (.toString url)))
+    (catch :default _ nil)))
+
+(defn start-archive! [date]
+  (reset! archive-date date)
+  (reset! custom-game? false)
+  (reset! mode :daily)
+  (reset-game! (daily-game-for date)))
+
+(defn open-archive! [date]
+  (start-archive! date)
+  (reset! archive-open? false)
+  (safe-set-item! "boardly-mode" "daily")
+  (sync-url!))
+
+(defn back-to-today! []
+  (reset! archive-date nil)
+  (reset! archive-open? false)
+  (reset! mode :daily)
+  (safe-set-item! "boardly-mode" "daily")
+  (sync-url!)
+  (restore-daily!))
+
+;; ---------------------------------------------------------------------------
 ;; Game flow
 
 (defn initialize-game! []
@@ -218,11 +260,14 @@
       (reset! mode :free)
       (reset! custom-game? true)
       (reset-game! custom))
-    (do
-      (reset! custom-game? false)
-      (if (= @mode :daily)
-        (restore-daily!)
-        (reset-game! (rand-nth (active-games)))))))
+    (if-let [archive (archive-date-from-url)]
+      (start-archive! archive)
+      (do
+        (reset! archive-date nil)
+        (reset! custom-game? false)
+        (if (= @mode :daily)
+          (restore-daily!)
+          (reset-game! (rand-nth (active-games))))))))
 
 (defn load-data! []
   (reset! data-state :loading)
@@ -242,10 +287,12 @@
 
 (defn set-mode! [new-mode]
   (when (and (= @data-state :ready)
-             (or (not= new-mode @mode) @custom-game?))
+             (or (not= new-mode @mode) @custom-game? @archive-date))
     (reset! mode new-mode)
     (reset! custom-game? false)
+    (reset! archive-date nil)
     (safe-set-item! "boardly-mode" (name new-mode))
+    (sync-url!)
     (refresh-daily!)
     (if (= new-mode :daily)
       (restore-daily!)
@@ -292,6 +339,8 @@
 ;; ---------------------------------------------------------------------------
 ;; Sharing
 
+(declare format-date)
+
 (defn fallback-copy! [text on-success on-failure]
   (try
     (let [element (.createElement js/document "textarea")]
@@ -319,20 +368,219 @@
           (.catch (fn [_] (fallback-copy! text on-success on-failure))))
       (fallback-copy! text on-success on-failure))))
 
+(defn share-play-url []
+  (cond
+    @archive-date (str logic/site-url "?d=" @archive-date)
+    (= @mode :daily) logic/site-url
+    :else (str logic/site-url "?c=" (logic/challenge-token @chosen-game))))
+
 (defn share-result! []
-  (let [text (logic/share-text {:date @daily-date
+  (let [text (logic/share-text {:date (or @archive-date @daily-date)
                                 :mode @mode
                                 :guesses @guesses
                                 :game @chosen-game
                                 :result @endgame-state
                                 :hint-used? (boolean @hint)
-                                :gave-up? @gave-up?})]
+                                :gave-up? @gave-up?
+                                :url (share-play-url)})]
     (if (.-share js/navigator)
       (try
         (-> (.share js/navigator #js {:title "Boardly" :text text})
             (.catch (fn [_] (copy-text! text))))
         (catch :default _ (copy-text! text)))
       (copy-text! text))))
+
+;; ---------------------------------------------------------------------------
+;; Shareable result image
+
+(defn image-date-label []
+  (cond
+    @archive-date (str "Archive · " (format-date @archive-date))
+    (= @mode :daily) (str "Daily · " (format-date @daily-date))
+    :else "Free play"))
+
+(def image-column-labels
+  {:rank "Rank"
+   :minplayers "Min"
+   :maxplayers "Max"
+   :playingtime "Time"
+   :yearpublished "Year"})
+
+(defn result-image-rows []
+  (for [guess @guesses]
+    (for [attribute logic/attribute-order]
+      (let [label (get logic/guess-attrs attribute)
+            value (get guess attribute)
+            {:keys [arrow]} (logic/attribute-feedback label value (get @chosen-game attribute))]
+        {:attribute attribute
+         :label (get image-column-labels attribute label)
+         :value value
+         :arrow arrow}))))
+
+(defn result-outcome []
+  (case @endgame-state
+    :won (str "Solved in " (count @guesses) "/" max-guesses
+              (when @hint " (with a hint)"))
+    :lost (if @gave-up? "Gave up" (str "X/" max-guesses))
+    ""))
+
+(defn canvas-font [weight size]
+  (str weight " " size "px ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"))
+
+(defn canvas-round-rect! [ctx x y w h r]
+  (.beginPath ctx)
+  (if (.-roundRect ctx)
+    (.roundRect ctx x y w h r)
+    (do
+      (.moveTo ctx (+ x r) y)
+      (.arcTo ctx (+ x w) y (+ x w) (+ y h) r)
+      (.arcTo ctx (+ x w) (+ y h) x (+ y h) r)
+      (.arcTo ctx x (+ y h) x y r)
+      (.arcTo ctx x y (+ x w) y r)
+      (.closePath ctx))))
+
+(defn fit-font-size [ctx text max-width weight start-size]
+  (loop [size start-size]
+    (set! (.-font ctx) (canvas-font weight size))
+    (if (or (<= size 18)
+            (<= (.-width (.measureText ctx text)) max-width))
+      size
+      (recur (- size 2)))))
+
+(defn render-result-canvas []
+  (let [canvas (.createElement js/document "canvas")
+        size 1080
+        ctx (.getContext canvas "2d")
+        rows (vec (result-image-rows))
+        row-count (max 1 (count rows))
+        cell 88
+        gap 16
+        grid-width (+ (* 5 cell) (* 4 gap))
+        grid-height (+ (* row-count cell) (* (dec row-count) gap))
+        start-x (/ (- size grid-width) 2)
+        start-y (+ 240 (max 0 (quot (- 500 grid-height) 2)))]
+    (set! (.-width canvas) size)
+    (set! (.-height canvas) size)
+    (set! (.-fillStyle ctx) "#0b1020")
+    (.fillRect ctx 0 0 size size)
+    (set! (.-fillStyle ctx) "#2563eb")
+    (.fillRect ctx 0 0 size 10)
+    (set! (.-textAlign ctx) "center")
+    (set! (.-textBaseline ctx) "alphabetic")
+    (set! (.-fillStyle ctx) "#f8fafc")
+    (set! (.-font ctx) (canvas-font "700" 64))
+    (.fillText ctx "Boardly" (/ size 2) 120)
+    (set! (.-fillStyle ctx) "#93a1ba")
+    (set! (.-font ctx) (canvas-font "400" 30))
+    (.fillText ctx (image-date-label) (/ size 2) 168)
+    (doseq [[col-index attribute] (map-indexed vector logic/attribute-order)]
+      (let [x (+ start-x (* col-index (+ cell gap)))]
+        (set! (.-fillStyle ctx) "#7f8ca3")
+        (set! (.-font ctx) (canvas-font "600" 18))
+        (set! (.-textAlign ctx) "center")
+        (set! (.-textBaseline ctx) "alphabetic")
+        (.fillText ctx (get image-column-labels attribute)
+                   (+ x (/ cell 2)) (- start-y 20))))
+    (doseq [[row-index row] (map-indexed vector rows)
+            [col-index {:keys [arrow value]}] (map-indexed vector row)]
+      (let [x (+ start-x (* col-index (+ cell gap)))
+            y (+ start-y (* row-index (+ cell gap)))
+            match? (= arrow "✅")
+            indicator (cond
+                        match? "✓"
+                        (= arrow "⬆️") "▲"
+                        :else "▼")]
+        (set! (.-fillStyle ctx) (if match? "#2563eb" "#172136"))
+        (canvas-round-rect! ctx x y cell cell 16)
+        (.fill ctx)
+        (when-not match?
+          (set! (.-strokeStyle ctx) "#2b3852")
+          (set! (.-lineWidth ctx) 3)
+          (canvas-round-rect! ctx x y cell cell 16)
+          (.stroke ctx))
+        (set! (.-textAlign ctx) "center")
+        (set! (.-textBaseline ctx) "middle")
+        (set! (.-fillStyle ctx) (if match? "#ffffff" "#eaf1ff"))
+        (set! (.-font ctx) (canvas-font "700" 26))
+        (.fillText ctx (str value) (+ x (/ cell 2)) (+ y 34))
+        (set! (.-fillStyle ctx) (if match? "#bfdbfe" "#93a1ba"))
+        (set! (.-font ctx) (canvas-font "600" 17))
+        (.fillText ctx indicator (+ x (/ cell 2)) (+ y 64))))
+    (set! (.-textBaseline ctx) "alphabetic")
+    (set! (.-textAlign ctx) "center")
+    (set! (.-fillStyle ctx) "#7f8ca3")
+    (let [legend "Blue = exact match   ▲ answer is higher/better   ▼ answer is lower/worse"]
+      (set! (.-font ctx) (canvas-font "500" (fit-font-size ctx legend 960 "500" 21)))
+      (.fillText ctx legend (/ size 2) (+ start-y grid-height 46)))
+    (set! (.-fillStyle ctx) "#eaf1ff")
+    (set! (.-font ctx) (canvas-font "700" 44))
+    (.fillText ctx (result-outcome) (/ size 2) (+ start-y grid-height 100))
+    (set! (.-fillStyle ctx) "#93a1ba")
+    (set! (.-font ctx) (canvas-font "600" 28))
+    (.fillText ctx "Can you beat it?" (/ size 2) 900)
+    (let [display-url (str/replace (share-play-url) #"^https?://" "")
+          label (str "Play at " display-url)
+          font-size (fit-font-size ctx label 900 "700" 28)]
+      (set! (.-font ctx) (canvas-font "700" font-size))
+      (let [text-width (.-width (.measureText ctx label))
+            button-width (min 940 (+ text-width 72))
+            button-height 74
+            button-x (/ (- size button-width) 2)
+            button-y 930]
+        (set! (.-fillStyle ctx) "#2563eb")
+        (canvas-round-rect! ctx button-x button-y button-width button-height 37)
+        (.fill ctx)
+        (set! (.-fillStyle ctx) "#ffffff")
+        (set! (.-textBaseline ctx) "middle")
+        (set! (.-textAlign ctx) "center")
+        (.fillText ctx label (/ size 2) (+ button-y (/ button-height 2) 2))))
+    (set! (.-textBaseline ctx) "alphabetic")
+    (set! (.-fillStyle ctx) "#5c6a82")
+    (set! (.-font ctx) (canvas-font "500" 22))
+    (.fillText ctx "BGG Top 100 · One puzzle a day" (/ size 2) 1046)
+    canvas))
+
+(defn download-blob! [blob filename]
+  (let [url (js/URL.createObjectURL blob)
+        link (.createElement js/document "a")]
+    (set! (.-href link) url)
+    (set! (.-download link) filename)
+    (.appendChild (.-body js/document) link)
+    (.click link)
+    (.remove link)
+    (js/setTimeout #(js/URL.revokeObjectURL url) 1000)))
+
+(defn result-image-filename []
+  (str "boardly-" (or @archive-date @daily-date) ".png"))
+
+(defn share-result-image! []
+  (.toBlob (render-result-canvas)
+           (fn [blob]
+             (when blob
+               (let [filename (result-image-filename)
+                     file (js/File. #js [blob] filename #js {:type "image/png"})
+                     data #js {:files #js [file]
+                               :title "Boardly"
+                               :text (str "Boardly · " (image-date-label))}
+                     nav js/navigator
+                     can-share? (and (.-share nav)
+                                     (.-canShare nav)
+                                     (try (.canShare nav data)
+                                          (catch :default _ false)))]
+                 (if can-share?
+                   (-> (.share nav data)
+                       (.then (fn []
+                                (reset! share-status "Image shared!")
+                                (js/setTimeout #(reset! share-status nil) 2500)))
+                       (.catch (fn [_]
+                                 (download-blob! blob filename)
+                                 (reset! share-status "Image saved!")
+                                 (js/setTimeout #(reset! share-status nil) 2500))))
+                   (do
+                     (download-blob! blob filename)
+                     (reset! share-status "Image saved!")
+                     (js/setTimeout #(reset! share-status nil) 2500))))))
+           "image/png"))
 
 ;; ---------------------------------------------------------------------------
 ;; Formatting and small components
@@ -521,6 +769,8 @@
   [:div {:class "result-actions"}
    [:button {:type "button" :class "primary-button" :on-click share-result!}
     "Copy result"]
+   [:button {:type "button" :class "ghost-button" :on-click share-result-image!}
+    "Share image"]
    [:button {:type "button" :class "ghost-button"
              :on-click #(copy-text! (challenge-url @chosen-game))}
     "Copy challenge link"]
@@ -588,6 +838,47 @@
                 :on-click #(reset! stats-open? false)} "×"]
       [stats-content]]]))
 
+(defn archive-months []
+  (->> (logic/past-dates @daily-schedule (logic/brt-date))
+       (partition-by logic/month-label)
+       (map (fn [dates] [(logic/month-label (first dates)) dates]))))
+
+(defn archive-modal []
+  (when @archive-open?
+    [:div {:class "overlay" :on-click #(reset! archive-open? false)}
+     [:div {:class "archive-container"
+            :role "dialog"
+            :aria-modal "true"
+            :aria-labelledby "archive-title"
+            :on-click (fn [e] (.stopPropagation e))}
+      [:button {:type "button" :class "modal-close"
+                :aria-label "Close archive" :title "Close"
+                :autoFocus true
+                :on-click #(reset! archive-open? false)} "×"]
+      [:div {:class "archive-head"}
+       [:h2 {:id "archive-title" :class "howto-title"} "Past puzzles"]
+       [:p {:class "archive-note"}
+        "Replay any earlier daily. Archive games do not affect your stats."]]
+      (when @archive-date
+        [:button {:type "button" :class "primary-button archive-today"
+                  :on-click back-to-today!}
+         "Back to today"])
+      [:div {:class "archive-list"}
+       (for [[label dates] (archive-months)]
+         [:section {:key label :class "archive-month"}
+          [:h3 {:class "archive-month-title"} label]
+          [:div {:class "archive-grid"}
+           (for [date dates]
+             [:button {:key date :type "button"
+                       :class (str "archive-day"
+                                   (when (= date @archive-date)
+                                     " archive-day--active"))
+                       :title (format-date date)
+                       :aria-label (str "Play " (format-date date))
+                       :aria-pressed (= date @archive-date)
+                       :on-click #(open-archive! date)}
+              (logic/day-of-month date)])]])]]]))
+
 (defn render-endgame [state]
   [:div {:key (:id @chosen-game) :class "endgame"
          :role "dialog"
@@ -623,12 +914,24 @@
                           (reset! modal-open? false)
                           (reset! stats-open? true))}
      "View stats"]
-    (if (= @mode :free)
+    (cond
+      @archive-date
+      [:div {:class "result-actions archive-end-actions"}
+       [:button {:type "button" :class "primary-button"
+                 :on-click back-to-today!}
+        "Back to today"]
+       [:button {:type "button" :class "ghost-button"
+                 :on-click (fn []
+                             (reset! modal-open? false)
+                             (reset! archive-open? true))}
+        "Browse archive"]]
+      (= @mode :free)
       [:button {:type "button" :class "primary-button"
                 :on-click (fn []
                             (reset! custom-game? false)
                             (reset-game! (rand-nth (active-games))))}
        "Play again"]
+      :else
       [:p {:class "endgame-note"}
        "Next daily puzzle in " [countdown-value]])
     (credits)]])
@@ -687,19 +990,23 @@
         [:li "⬆️ and ⬇️ show whether the hidden game's value is higher or lower than your guess."]
         [:li "For rank, #1 is best. The label tells you whether the answer is slightly, clearly, or much better or worse."]
         [:li "After three guesses you can reveal one hint. Daily mode resets at midnight in Brasília time (BRT)."]
-        [:li "When the game ends you can copy your result or a challenge link for a friend."]]
+        [:li "When the game ends you can copy your result, share a spoiler-free image, or send a challenge link."]
+        [:li "Past dailies are available in the Archive. Replays do not affect your stats."]]
        [:button {:type "button" :class "primary-button" :on-click close-howto!}
         "Got it"]]]]))
 
 (defn mode-switch []
   [:div {:class "mode-switch" :role "group" :aria-label "Game mode"}
    [:button {:type "button"
-             :class (str "mode-button" (when (= @mode :daily) " mode-button--active"))
-             :aria-pressed (= @mode :daily)
+             :class (str "mode-button"
+                         (when (and (= @mode :daily) (nil? @archive-date))
+                           " mode-button--active"))
+             :aria-pressed (and (= @mode :daily) (nil? @archive-date))
              :on-click #(set-mode! :daily)}
     "Daily"]
    [:button {:type "button"
-             :class (str "mode-button" (when (= @mode :free) " mode-button--active"))
+             :class (str "mode-button"
+                         (when (= @mode :free) " mode-button--active"))
              :aria-pressed (= @mode :free)
              :on-click #(set-mode! :free)}
     "Free play"]])
@@ -795,6 +1102,7 @@
      [:span {:class "mode-hint"}
       (cond
         @custom-game? "Custom challenge"
+        @archive-date [:span (str "Archive · " (format-date @archive-date))]
         (= @mode :daily) [:span (str "Daily challenge · " (format-date @daily-date) " · ") [countdown-label]]
         :else "Random game · play as many as you like")]]
     [search-panel]
@@ -822,6 +1130,7 @@
      [:div {:class "overlay" :on-click #(reset! modal-open? false)}
       (render-endgame @endgame-state)])
    [stats-modal]
+   [archive-modal]
    [how-to-play]
 
    [:header {:class "site-header"}
@@ -843,6 +1152,14 @@
        [:button {:type "button" :class "ghost-button"
                  :on-click (fn [] (reset! modal-open? true))}
         "Show result"])
+     (when @archive-date
+       [:button {:type "button" :class "ghost-button"
+                 :on-click back-to-today!}
+        "Back to today"])
+     (when (= @data-state :ready)
+       [:button {:type "button" :class "ghost-button"
+                 :on-click (fn [] (reset! archive-open? true))}
+        "Archive"])
      [:button {:type "button" :class "ghost-button"
                :on-click (fn [] (reset! stats-open? true))}
       "Stats"]
@@ -868,6 +1185,7 @@
       (when (= (.-key event) "Escape")
         (reset! modal-open? false)
         (reset! stats-open? false)
+        (reset! archive-open? false)
         (when @howto-open? (close-howto!))))))
 
 (defn ^:export init! []

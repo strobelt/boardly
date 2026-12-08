@@ -3,6 +3,8 @@
 
 (def max-guesses 5)
 
+(def site-url "https://public-cool-wind-6543.fly.dev/")
+
 (def guess-attrs
   {:rank          "Rank"
    :minplayers    "Min Players"
@@ -104,7 +106,7 @@
       "⬇️" "🔽"
       "⬜")))
 
-(defn share-text [{:keys [date mode guesses game result hint-used? gave-up?]}]
+(defn share-text [{:keys [date mode guesses game result hint-used? gave-up? url]}]
   (let [rows (for [guess guesses]
                (apply str (for [attribute attribute-order]
                             (share-cell (get guess-attrs attribute)
@@ -121,7 +123,26 @@
     (str header "\n"
          (str/join "\n" rows) "\n"
          outcome "\n"
-         "https://public-cool-wind-6543.fly.dev/")))
+         (or url site-url))))
+
+(defn past-dates [schedule today]
+  (->> (keys schedule)
+       (filter #(neg? (compare % today)))
+       (sort #(compare %2 %1))
+       vec))
+
+(defonce month-formatter
+  (js/Intl.DateTimeFormat.
+   "en-US"
+   #js {:timeZone "UTC"
+        :month "long"
+        :year "numeric"}))
+
+(defn month-label [date]
+  (.format month-formatter (js/Date. (str date "T12:00:00Z"))))
+
+(defn day-of-month [date]
+  (.getUTCDate (js/Date. (str date "T12:00:00Z"))))
 
 (defn matched-attribute? [guesses game attribute]
   (boolean (some #(= (get % attribute) (get game attribute)) guesses)))
