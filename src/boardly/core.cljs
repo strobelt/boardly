@@ -827,7 +827,10 @@
    [:header {:class "site-header"}
     [:div
      [:h1 {:class "wordmark"} "Boardly"]
-     [:p {:class "tagline"} "Guess the hidden board game from the BGG Top 100 in five tries."]]
+     [:p {:class "tagline"} "Guess the hidden board game from the BGG Top 100 in five tries."]
+     [:button {:type "button" :class "link-button howto-link"
+               :on-click (fn [] (reset! howto-open? true))}
+      "How to play"]]
     [:div {:class "header-actions"}
      (when (and (= @mode :free) (= @data-state :ready) (not @custom-game?))
        [:button {:type "button" :class "ghost-button"
@@ -840,9 +843,6 @@
        [:button {:type "button" :class "ghost-button"
                  :on-click (fn [] (reset! modal-open? true))}
         "Show result"])
-     [:button {:type "button" :class "link-button howto-link"
-               :on-click (fn [] (reset! howto-open? true))}
-      "How to play"]
      [:button {:type "button" :class "ghost-button"
                :on-click (fn [] (reset! stats-open? true))}
       "Stats"]

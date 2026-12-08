@@ -324,13 +324,14 @@ a:hover {
   margin: 22px auto 0;
 }
 
-.header-actions .howto-link {
-  margin-top: 0;
+.site-header .howto-link {
+  display: inline-block;
+  margin-top: 8px;
   font-size: 0.85rem;
   text-decoration: none;
 }
 
-.header-actions .howto-link:hover {
+.site-header .howto-link:hover {
   color: var(--accent);
   text-decoration: underline;
 }
