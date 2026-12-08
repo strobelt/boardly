@@ -21,6 +21,17 @@
              (js/Math.imul (bit-xor h (.charCodeAt s i)) 16777619))
       h)))
 
+;; Challenge links use a token instead of the raw BoardGameGeek id so that the
+;; answer is not visible in the URL. The salt is not a secret, but the token is
+;; still opaque enough not to give the game away at a glance.
+(defn challenge-token [game]
+  (let [hash (date-hash (str "boardly:challenge:" (:id game)))]
+    (.toString (unsigned-bit-shift-right hash 0) 36)))
+
+(defn game-for-challenge-token [games token]
+  (when (and (seq games) (seq token))
+    (first (filter #(= token (challenge-token %)) games))))
+
 (defonce brt-date-formatter
   (js/Intl.DateTimeFormat.
    "en-US"

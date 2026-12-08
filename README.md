@@ -20,9 +20,11 @@ Play it [here](https://public-cool-wind-6543.fly.dev/).
 - **Shareable results** — spoiler-free emoji grid plus a challenge link.
 - **Stats** — games played, win rate, streaks, and guess distribution, stored
   locally.
-- **Custom challenges** — `?game=<BGG id>` or `?seed=<anything>` opens a
-  specific game.
-- **Onboarding** — a short “How to play” panel for first-time players.
+- **Custom challenges** — a shareable `?c=<token>` link opens a specific game
+  without exposing its BGG id, and `?seed=<anything>` opens a repeatable random
+  game.
+- **Onboarding** — a “How to play” modal for first-time players, also available
+  from the header.
 - **Theme** — light/dark toggle that follows the system preference by default.
 - **Accessibility and mobile polish** — keyboard support, ARIA labels, focus
   styles, reduced-motion support, and responsive layouts.

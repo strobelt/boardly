@@ -24,6 +24,15 @@
 (deftest brt-date-is-iso
   (is (re-matches #"\d{4}-\d{2}-\d{2}" (logic/brt-date))))
 
+(deftest challenge-tokens-hide-the-game-id
+  (let [game {:id "266810" :name "Paladins of the West Kingdom"}
+        token (logic/challenge-token game)]
+    (is (re-matches #"[0-9a-z]+" token))
+    (is (not (.includes token (:id game))))
+    (is (= game (logic/game-for-challenge-token [game] token)))
+    (is (nil? (logic/game-for-challenge-token [game] "not-a-token")))
+    (is (nil? (logic/game-for-challenge-token [] token)))))
+
 (deftest daily-game-prefers-the-schedule
   (is (= "b" (:id (logic/daily-game-for sample-games
                                        {"2026-12-07" "b"}
@@ -127,5 +136,6 @@
                 games))
     (is (>= (count schedule) 1000))
     (is (contains? schedule "2026-12-07"))
-    (is (every? game-ids (vals schedule)))))
+    (is (every? game-ids (vals schedule)))
+    (is (= (count games) (count (set (map logic/challenge-token games)))))))
 

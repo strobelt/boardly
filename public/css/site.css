@@ -1,37 +1,45 @@
 :root {
-  --bg: #f7f7f5;
+  --bg: #f4f7fb;
   --surface: #ffffff;
-  --surface-2: #f1f1ee;
-  --border: #e4e4df;
-  --text: #1d1d1b;
-  --muted: #77776f;
-  --accent: #2f6f4f;
-  --accent-soft: #e3f2e8;
+  --surface-2: #eef3f9;
+  --border: #dce5f0;
+  --text: #172033;
+  --muted: #68758a;
+  --accent: #2563eb;
+  --accent-strong: #1d4ed8;
+  --accent-soft: #e7efff;
   --accent-contrast: #ffffff;
-  --match: #d8f0dd;
-  --match-text: #1f5c37;
-  --chip-text: #4b4b45;
-  --overlay: rgba(20, 20, 18, 0.55);
-  --radius: 14px;
-  --shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 8px 24px rgba(0, 0, 0, 0.04);
+  --match: #dbeafe;
+  --match-text: #1e40af;
+  --match-border: #93c5fd;
+  --chip-text: #475569;
+  --overlay: rgba(15, 23, 42, 0.55);
+  --ring: rgba(37, 99, 235, 0.32);
+  --radius: 16px;
+  --shadow: 0 1px 2px rgba(15, 23, 42, 0.04),
+    0 12px 32px rgba(37, 99, 235, 0.07);
   color-scheme: light;
 }
 
 html[data-theme="dark"] {
-  --bg: #141416;
-  --surface: #1c1c1f;
-  --surface-2: #242428;
-  --border: #2e2e33;
-  --text: #ececea;
-  --muted: #9a9a94;
-  --accent: #6fbf8f;
-  --accent-soft: #1f3328;
-  --accent-contrast: #102016;
-  --match: #1f3a29;
-  --match-text: #a8e6bd;
-  --chip-text: #c9c9c3;
-  --overlay: rgba(0, 0, 0, 0.7);
-  --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 24px rgba(0, 0, 0, 0.35);
+  --bg: #0b1020;
+  --surface: #131a2b;
+  --surface-2: #1b2438;
+  --border: #263149;
+  --text: #e8eefc;
+  --muted: #93a1ba;
+  --accent: #60a5fa;
+  --accent-strong: #3b82f6;
+  --accent-soft: #16233f;
+  --accent-contrast: #081120;
+  --match: #1b2f5e;
+  --match-text: #bfdbfe;
+  --match-border: #3b82f6;
+  --chip-text: #c7d2e5;
+  --overlay: rgba(2, 6, 23, 0.75);
+  --ring: rgba(96, 165, 250, 0.4);
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.4),
+    0 16px 40px rgba(2, 6, 23, 0.45);
   color-scheme: dark;
 }
 
@@ -49,15 +57,32 @@ body {
     Helvetica, Arial, sans-serif;
   font-size: 16px;
   line-height: 1.5;
-  background: var(--bg);
+  background:
+    radial-gradient(circle at 12% -8%, rgba(37, 99, 235, 0.13), transparent 38%),
+    radial-gradient(circle at 92% 2%, rgba(125, 211, 252, 0.12), transparent 34%),
+    var(--bg);
+  background-attachment: fixed;
   color: var(--text);
   -webkit-font-smoothing: antialiased;
   transition: background-color 0.2s ease, color 0.2s ease;
 }
 
+html[data-theme="dark"] body {
+  background:
+    radial-gradient(circle at 10% -10%, rgba(37, 99, 235, 0.28), transparent 40%),
+    radial-gradient(circle at 94% 0%, rgba(56, 189, 248, 0.16), transparent 36%),
+    var(--bg);
+}
+
+::selection {
+  background: var(--accent);
+  color: var(--accent-contrast);
+}
+
 a {
   color: var(--accent);
   text-decoration: none;
+  transition: color 0.16s ease;
 }
 
 a:hover {
@@ -65,9 +90,9 @@ a:hover {
 }
 
 .app {
-  max-width: 1060px;
+  max-width: 1120px;
   margin: 0 auto;
-  padding: 40px 24px 72px;
+  padding: 44px 24px 80px;
 }
 
 /* Header */
@@ -76,22 +101,37 @@ a:hover {
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
-  gap: 16px;
+  gap: 18px;
   margin-bottom: 28px;
+  padding-bottom: 22px;
+  border-bottom: 1px solid var(--border);
   flex-wrap: wrap;
 }
 
 .wordmark {
+  display: flex;
+  align-items: center;
+  gap: 12px;
   margin: 0;
-  font-size: 2.1rem;
-  font-weight: 700;
-  letter-spacing: -0.03em;
+  font-size: 2.15rem;
+  font-weight: 750;
+  letter-spacing: -0.035em;
+}
+
+.wordmark::before {
+  content: "";
+  width: 30px;
+  height: 30px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, var(--accent), #7dd3fc);
+  box-shadow: 0 8px 20px var(--ring);
 }
 
 .tagline {
-  margin: 4px 0 0;
+  margin: 6px 0 0;
   color: var(--muted);
   font-size: 0.95rem;
+  max-width: 48ch;
 }
 
 .header-actions {
@@ -109,11 +149,12 @@ a:hover {
   background: var(--surface);
   color: var(--muted);
   font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
 .ghost-button {
-  padding: 6px 12px;
+  padding: 7px 13px;
   border: 1px solid var(--border);
   border-radius: 999px;
   background: var(--surface);
@@ -122,10 +163,14 @@ a:hover {
   font-size: 0.85rem;
   cursor: pointer;
   white-space: nowrap;
+  transition: background-color 0.16s ease, border-color 0.16s ease,
+    box-shadow 0.16s ease, transform 0.16s ease;
 }
 
 .ghost-button:hover {
+  border-color: var(--match-border);
   background: var(--surface-2);
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.08);
 }
 
 .icon-button {
@@ -139,17 +184,23 @@ a:hover {
   background: var(--surface);
   color: var(--text);
   cursor: pointer;
+  transition: background-color 0.16s ease, border-color 0.16s ease,
+    box-shadow 0.16s ease;
 }
 
 .icon-button:hover {
+  border-color: var(--match-border);
   background: var(--surface-2);
 }
 
 .icon-button:focus-visible,
 .ghost-button:focus-visible,
-.modal-close:focus-visible {
+.modal-close:focus-visible,
+.mode-button:focus-visible,
+.primary-button:focus-visible,
+.link-button:focus-visible {
   outline: 2px solid var(--accent);
-  outline-offset: 2px;
+  outline-offset: 3px;
 }
 
 /* Layout */
@@ -182,6 +233,7 @@ a:hover {
   border: 1px solid var(--border);
   border-radius: 999px;
   background: var(--surface);
+  box-shadow: var(--shadow);
 }
 
 .mode-button {
@@ -194,6 +246,8 @@ a:hover {
   font-size: 0.85rem;
   font-weight: 600;
   cursor: pointer;
+  transition: background-color 0.16s ease, color 0.16s ease,
+    box-shadow 0.16s ease;
 }
 
 .mode-button:hover {
@@ -201,17 +255,13 @@ a:hover {
 }
 
 .mode-button--active {
-  background: var(--accent);
+  background: linear-gradient(135deg, var(--accent), var(--accent-strong));
   color: var(--accent-contrast);
+  box-shadow: 0 4px 12px var(--ring);
 }
 
 .mode-button--active:hover {
   color: var(--accent-contrast);
-}
-
-.mode-button:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
 }
 
 .mode-hint {
@@ -219,56 +269,70 @@ a:hover {
   font-size: 0.85rem;
 }
 
-/* How to play */
+/* How to play modal */
 
-.howto {
-  margin-bottom: 14px;
+.howto-modal {
+  position: relative;
+  width: 100%;
+  max-width: 520px;
+  max-height: 90vh;
+  overflow: auto;
+  padding: 28px;
   border: 1px solid var(--border);
-  border-radius: var(--radius);
+  border-radius: 20px;
   background: var(--surface);
-  box-shadow: var(--shadow);
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.25);
 }
 
-.howto-summary {
-  padding: 12px 16px;
+.howto-modal::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 3px;
+  background: linear-gradient(90deg, var(--accent), #7dd3fc);
+}
+
+.howto-title {
+  margin: 0 0 12px;
+  font-size: 1.5rem;
+  letter-spacing: -0.02em;
+}
+
+.howto-content {
+  text-align: left;
+}
+
+.howto-content p {
+  margin: 0 0 12px;
   color: var(--muted);
-  font-size: 0.85rem;
-  font-weight: 600;
-  cursor: pointer;
-  list-style: none;
-}
-
-.howto-summary::-webkit-details-marker {
-  display: none;
-}
-
-.howto-summary::after {
-  content: "+";
-  float: right;
-  font-weight: 700;
-}
-
-.howto[open] .howto-summary::after {
-  content: "−";
-}
-
-.howto-body {
-  padding: 0 16px 14px;
-  color: var(--muted);
-  font-size: 0.88rem;
-}
-
-.howto-body p {
-  margin: 0 0 8px;
+  font-size: 0.92rem;
 }
 
 .howto-list {
   margin: 0;
   padding-left: 18px;
+  color: var(--muted);
+  font-size: 0.9rem;
 }
 
 .howto-list li + li {
-  margin-top: 4px;
+  margin-top: 7px;
+}
+
+.howto-modal .primary-button {
+  display: block;
+  margin: 22px auto 0;
+}
+
+.header-actions .howto-link {
+  margin-top: 0;
+  font-size: 0.85rem;
+  text-decoration: none;
+}
+
+.header-actions .howto-link:hover {
+  color: var(--accent);
+  text-decoration: underline;
 }
 
 /* Search */
@@ -279,6 +343,12 @@ a:hover {
   border-radius: var(--radius);
   background: var(--surface);
   box-shadow: var(--shadow);
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.search-panel:focus-within {
+  border-color: var(--match-border);
+  box-shadow: var(--shadow), 0 0 0 4px var(--ring);
 }
 
 .search-label {
@@ -286,26 +356,27 @@ a:hover {
   margin-bottom: 8px;
   color: var(--muted);
   font-size: 0.72rem;
-  font-weight: 600;
-  letter-spacing: 0.08em;
+  font-weight: 700;
+  letter-spacing: 0.09em;
   text-transform: uppercase;
 }
 
 .bg-select__control {
-  min-height: 44px;
+  min-height: 46px;
   border-color: var(--border) !important;
-  border-radius: 10px !important;
+  border-radius: 11px !important;
   background: var(--surface-2) !important;
   box-shadow: none !important;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease !important;
 }
 
 .bg-select__control:hover {
-  border-color: #cfcfc8 !important;
+  border-color: var(--match-border) !important;
 }
 
 .bg-select__control--is-focused {
   border-color: var(--accent) !important;
-  box-shadow: 0 0 0 3px var(--accent-soft) !important;
+  box-shadow: 0 0 0 4px var(--ring) !important;
 }
 
 /* Keep the menu in the document flow so it pushes the guess list down
@@ -332,7 +403,7 @@ a:hover {
 }
 
 .bg-select__option--is-selected {
-  background: var(--accent) !important;
+  background: linear-gradient(135deg, var(--accent), var(--accent-strong)) !important;
   color: var(--accent-contrast) !important;
 }
 
@@ -412,6 +483,12 @@ a:hover {
   background: var(--surface);
   box-shadow: var(--shadow);
   animation: rise 0.25s ease both;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.guess:hover {
+  border-color: var(--match-border);
+  box-shadow: var(--shadow), 0 0 0 1px var(--ring);
 }
 
 @keyframes rise {
@@ -435,8 +512,9 @@ a:hover {
   flex: none;
   width: 56px;
   height: 56px;
-  border-radius: 10px;
+  border-radius: 11px;
   object-fit: cover;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.12);
 }
 
 .guess-name {
@@ -459,14 +537,28 @@ a:hover {
 }
 
 .guess-attr {
-  padding: 9px 8px;
-  border-radius: 10px;
+  padding: 10px 8px;
+  border: 1px solid transparent;
+  border-radius: 11px;
   background: var(--surface-2);
   text-align: center;
+  transition: background-color 0.16s ease, border-color 0.16s ease,
+    color 0.16s ease;
 }
 
 .guess-attr.attr-match {
-  background: var(--accent-soft);
+  border-color: var(--match-border);
+  background: var(--match);
+}
+
+.guess-attr.attr-match .attr-label,
+.guess-attr.attr-match .attr-hint {
+  color: var(--match-text);
+  opacity: 0.78;
+}
+
+.guess-attr.attr-match .attr-value {
+  color: var(--match-text);
 }
 
 .attr-label {
@@ -501,16 +593,17 @@ a:hover {
 }
 
 .mechanic-chip {
-  padding: 3px 9px;
+  padding: 4px 10px;
   border: 1px solid var(--border);
   border-radius: 999px;
   background: var(--surface-2);
   color: var(--chip-text);
   font-size: 0.74rem;
+  transition: background-color 0.16s ease, border-color 0.16s ease;
 }
 
 .mechanic-match {
-  border-color: transparent;
+  border-color: var(--match-border);
   background: var(--match);
   color: var(--match-text);
   font-weight: 600;
@@ -540,8 +633,19 @@ a:hover {
   color: var(--muted);
   font-size: 0.8rem;
   font-weight: 700;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.09em;
   text-transform: uppercase;
+}
+
+.panel-title::before {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 8px;
+  border-radius: 999px;
+  background: var(--accent);
+  vertical-align: 1px;
 }
 
 .panel-empty {
@@ -602,7 +706,9 @@ a:hover {
 /* Footer */
 
 .site-footer {
-  margin-top: 40px;
+  margin-top: 48px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border);
   text-align: center;
 }
 
@@ -610,6 +716,10 @@ a:hover {
   margin: 0;
   color: var(--muted);
   font-size: 0.8rem;
+}
+
+.credits a {
+  font-weight: 600;
 }
 
 /* Endgame overlay */
@@ -623,7 +733,17 @@ a:hover {
   justify-content: center;
   padding: 24px;
   background: var(--overlay);
-  backdrop-filter: blur(4px);
+  backdrop-filter: blur(8px);
+  animation: fade-in 0.18s ease both;
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 
 .endgame {
@@ -636,10 +756,21 @@ a:hover {
 .game-container {
   position: relative;
   padding: 28px;
-  border-radius: 18px;
+  border: 1px solid var(--border);
+  border-radius: 20px;
   background: var(--surface);
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.25);
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.25),
+    0 0 0 1px rgba(255, 255, 255, 0.04) inset;
   text-align: center;
+  overflow: hidden;
+}
+
+.game-container::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 3px;
+  background: linear-gradient(90deg, var(--accent), #7dd3fc);
 }
 
 .modal-close {
@@ -672,6 +803,7 @@ a:hover {
 .endgame-title {
   margin: 8px 0 2px;
   font-size: 1.5rem;
+  letter-spacing: -0.02em;
 }
 
 .endgame-sub {
@@ -685,16 +817,21 @@ a:hover {
   padding: 10px 22px;
   border: 0;
   border-radius: 999px;
-  background: var(--accent);
+  background: linear-gradient(135deg, var(--accent), var(--accent-strong));
   color: var(--accent-contrast);
   font: inherit;
   font-size: 0.9rem;
-  font-weight: 600;
+  font-weight: 650;
   cursor: pointer;
+  box-shadow: 0 8px 20px var(--ring);
+  transition: filter 0.16s ease, transform 0.16s ease,
+    box-shadow 0.16s ease;
 }
 
 .primary-button:hover {
   filter: brightness(1.06);
+  transform: translateY(-1px);
+  box-shadow: 0 12px 26px var(--ring);
 }
 
 .primary-button:focus-visible {
@@ -744,12 +881,22 @@ a:hover {
 /* Persistent answer card */
 
 .answer-card {
+  position: relative;
   margin-top: 14px;
   padding: 18px;
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: var(--surface);
   box-shadow: var(--shadow);
+  overflow: hidden;
+}
+
+.answer-card::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 3px;
+  background: linear-gradient(90deg, var(--accent), #7dd3fc);
 }
 
 .answer-card-head {
@@ -832,9 +979,9 @@ a:hover {
   align-items: baseline;
   gap: 6px;
   margin-bottom: 10px;
-  padding: 10px 12px;
-  border: 1px solid var(--border);
-  border-radius: 10px;
+  padding: 11px 13px;
+  border: 1px solid var(--match-border);
+  border-radius: 11px;
   background: var(--accent-soft);
   color: var(--match-text);
   font-size: 0.85rem;
@@ -910,12 +1057,18 @@ html[data-theme="dark"] .guess-error {
 }
 
 .category-chip {
-  padding: 3px 9px;
+  padding: 4px 10px;
   border: 1px solid var(--border);
   border-radius: 999px;
   background: var(--surface-2);
   color: var(--chip-text);
   font-size: 0.72rem;
+  transition: border-color 0.16s ease, color 0.16s ease;
+}
+
+.category-chip:hover {
+  border-color: var(--match-border);
+  color: var(--match-text);
 }
 
 .game-meta {
@@ -982,9 +1135,18 @@ html[data-theme="dark"] .guess-error {
   max-height: 90vh;
   overflow: auto;
   padding: 28px;
-  border-radius: 18px;
+  border: 1px solid var(--border);
+  border-radius: 20px;
   background: var(--surface);
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.25);
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.25);
+}
+
+.stats-container::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 3px;
+  background: linear-gradient(90deg, var(--accent), #7dd3fc);
 }
 
 .stats-content {
@@ -1006,9 +1168,10 @@ html[data-theme="dark"] .guess-error {
 }
 
 .stat {
-  padding: 10px 6px;
-  border-radius: 10px;
-  background: var(--surface-2);
+  padding: 11px 6px;
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  background: linear-gradient(180deg, var(--surface-2), var(--surface));
 }
 
 .stat-value {
@@ -1067,7 +1230,7 @@ html[data-theme="dark"] .guess-error {
   height: 100%;
   min-width: 2px;
   border-radius: 5px;
-  background: var(--accent);
+  background: linear-gradient(90deg, var(--accent), #7dd3fc);
 }
 
 .distribution-count {
@@ -1093,10 +1256,11 @@ html[data-theme="dark"] .guess-error {
   font-size: 0.78rem;
   text-decoration: underline;
   cursor: pointer;
+  transition: color 0.16s ease;
 }
 
 .link-button:hover {
-  color: var(--text);
+  color: var(--accent);
 }
 
 /* Utilities */
@@ -1132,16 +1296,32 @@ html[data-theme="dark"] .guess-error {
 
   .site-header {
     align-items: flex-start;
+    gap: 14px;
+    padding-bottom: 18px;
   }
 
   .wordmark {
     font-size: 1.7rem;
   }
 
+  .wordmark::before {
+    width: 24px;
+    height: 24px;
+    border-radius: 8px;
+  }
+
+  .tagline {
+    font-size: 0.88rem;
+  }
+
   .search-panel {
     position: sticky;
     top: 8px;
     z-index: 5;
+  }
+
+  .guess {
+    padding: 14px;
   }
 
   .attr-container {
@@ -1152,6 +1332,16 @@ html[data-theme="dark"] .guess-error {
   .mode-button,
   .icon-button {
     min-height: 40px;
+  }
+
+  .overlay {
+    padding: 12px;
+  }
+
+  .game-container,
+  .stats-container,
+  .howto-modal {
+    padding: 22px 18px;
   }
 
   .stats-grid {

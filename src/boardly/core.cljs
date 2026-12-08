@@ -199,14 +199,14 @@
 
 (defn custom-game-from-url []
   (when (seq @games)
-    (or (when-let [id (url-param "game")]
-          (first (filter #(= (:id %) id) @games)))
+    (or (when-let [token (url-param "c")]
+          (logic/game-for-challenge-token @games token))
         (when-let [seed (url-param "seed")]
           (nth @games (mod (logic/date-hash (str "seed:" seed)) (count @games)))))))
 
 (defn challenge-url [game]
   (let [url (js/URL. (.-href js/window.location))]
-    (set! (.-search url) (str "?game=" (:id game)))
+    (set! (.-search url) (str "?c=" (logic/challenge-token game)))
     (.toString url)))
 
 ;; ---------------------------------------------------------------------------
@@ -663,21 +663,33 @@
 (defn mark-onboarded! []
   (safe-set-item! "boardly-onboarded" "1"))
 
+(defn close-howto! []
+  (reset! howto-open? false)
+  (mark-onboarded!))
+
 (defn how-to-play []
-  [:details {:class "howto" :open (boolean @howto-open?)}
-   [:summary {:class "howto-summary"
-              :on-click (fn [_]
-                          (swap! howto-open? not)
-                          (mark-onboarded!))}
-    "How to play"]
-   [:div {:class "howto-body"}
-    [:p "Boardly is a Wordle-style guessing game. Find the hidden game from the BGG Top 100 in up to five guesses."]
-    [:ul {:class "howto-list"}
-     [:li "Green means the value matches the hidden game exactly."]
-     [:li "⬆️ and ⬇️ show whether the hidden game's value is higher or lower than your guess."]
-     [:li "For rank, #1 is best. The label tells you whether the answer is slightly, clearly, or much better or worse."]
-     [:li "After three guesses you can reveal one hint. Daily mode resets at midnight in Brasília time (BRT)."]
-     [:li "When the game ends you can copy your result or a challenge link for a friend."]]]])
+  (when @howto-open?
+    [:div {:class "overlay" :on-click close-howto!}
+     [:div {:class "howto-modal"
+            :role "dialog"
+            :aria-modal "true"
+            :aria-labelledby "howto-title"
+            :on-click (fn [e] (.stopPropagation e))}
+      [:button {:type "button" :class "modal-close"
+                :aria-label "Close how to play" :title "Close"
+                :autoFocus true
+                :on-click close-howto!} "×"]
+      [:div {:class "howto-content"}
+       [:h2 {:id "howto-title" :class "howto-title"} "How to play"]
+       [:p "Boardly is a Wordle-style guessing game. Find the hidden game from the BGG Top 100 in up to five guesses."]
+       [:ul {:class "howto-list"}
+        [:li "Blue means the value matches the hidden game exactly."]
+        [:li "⬆️ and ⬇️ show whether the hidden game's value is higher or lower than your guess."]
+        [:li "For rank, #1 is best. The label tells you whether the answer is slightly, clearly, or much better or worse."]
+        [:li "After three guesses you can reveal one hint. Daily mode resets at midnight in Brasília time (BRT)."]
+        [:li "When the game ends you can copy your result or a challenge link for a friend."]]
+       [:button {:type "button" :class "primary-button" :on-click close-howto!}
+        "Got it"]]]]))
 
 (defn mode-switch []
   [:div {:class "mode-switch" :role "group" :aria-label "Game mode"}
@@ -782,10 +794,9 @@
      [mode-switch]
      [:span {:class "mode-hint"}
       (cond
-        @custom-game? (str "Custom challenge · " (:name @chosen-game))
+        @custom-game? "Custom challenge"
         (= @mode :daily) [:span (str "Daily challenge · " (format-date @daily-date) " · ") [countdown-label]]
         :else "Random game · play as many as you like")]]
-    [how-to-play]
     [search-panel]
     [answer-card]
     [:div {:class "guesses"}
@@ -811,6 +822,7 @@
      [:div {:class "overlay" :on-click #(reset! modal-open? false)}
       (render-endgame @endgame-state)])
    [stats-modal]
+   [how-to-play]
 
    [:header {:class "site-header"}
     [:div
@@ -828,6 +840,9 @@
        [:button {:type "button" :class "ghost-button"
                  :on-click (fn [] (reset! modal-open? true))}
         "Show result"])
+     [:button {:type "button" :class "link-button howto-link"
+               :on-click (fn [] (reset! howto-open? true))}
+      "How to play"]
      [:button {:type "button" :class "ghost-button"
                :on-click (fn [] (reset! stats-open? true))}
       "Stats"]
@@ -852,10 +867,10 @@
     (fn [event]
       (when (= (.-key event) "Escape")
         (reset! modal-open? false)
-        (reset! stats-open? false)))))
+        (reset! stats-open? false)
+        (when @howto-open? (close-howto!))))))
 
 (defn ^:export init! []
   (apply-theme!)
-  (mark-onboarded!)
   (mount-root)
   (load-data!))
