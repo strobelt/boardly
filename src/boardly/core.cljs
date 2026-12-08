@@ -520,10 +520,10 @@
     (.fillText ctx "Can you beat it?" (/ size 2) 900)
     (let [display-url (str/replace (share-play-url) #"^https?://" "")
           label (str "Play at " display-url)
-          font-size (fit-font-size ctx label 900 "700" 28)]
+          font-size (fit-font-size ctx label 860 "700" 28)]
       (set! (.-font ctx) (canvas-font "700" font-size))
       (let [text-width (.-width (.measureText ctx label))
-            button-width (min 940 (+ text-width 72))
+            button-width (min 960 (+ text-width 72))
             button-height 74
             button-x (/ (- size button-width) 2)
             button-y 930]
