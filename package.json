@@ -4,6 +4,7 @@
   "scripts": {
     "dev": "shadow-cljs watch app",
     "build": "shadow-cljs release app",
+    "build:ci": "bash scripts/build-cloudflare.sh",
     "test": "shadow-cljs compile test",
     "validate-data": "node scripts/validate-data.mjs",
     "refresh-data": "node scripts/fetch-top100.mjs",

@@ -176,6 +176,14 @@ success only on the fifth guess; year plus mechanics reaches it on the second.
 - runs the `cljs.test` suite
 - validates the EDN data files
 
-A deploy workflow is intentionally not included by default because `fly.toml`
-is environment-specific and gitignored. Add your own deploy job if you deploy
-from CI.
+## Deployment
+
+The app is a static Worker (assets only) deployed on Cloudflare Workers, with
+the Wrangler configuration in `wrangler.jsonc`.
+
+- **Git deploys:** connect the repository in Workers Builds and set the build
+  command to `npm run build:ci`. Cloudflare's build image has no JDK, so that
+  script installs a portable Temurin JRE before running the Shadow CLJS
+  release build.
+- **Manual deploys:** `npm run deploy` builds locally and runs
+  `wrangler deploy`.
