@@ -3,7 +3,7 @@
 
 (def max-guesses 5)
 
-(def site-url "https://public-cool-wind-6543.fly.dev/")
+(def site-url "https://boardle.app/")
 
 (def guess-attrs
   {:rank          "Rank"

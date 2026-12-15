@@ -2,7 +2,7 @@
 
 Board game Wordle using the Top 100 from BoardGameGeek.
 
-Play it [here](https://public-cool-wind-6543.fly.dev/).
+Play it [here](https://boardle.app/).
 
 ## Features
 
