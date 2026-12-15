@@ -443,7 +443,7 @@
   "ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif")
 
 (defn canvas-font
-  ([weight size] (canvas-font weight size "Inter"))
+  ([weight size] (canvas-font weight size "Plus Jakarta Sans"))
   ([weight size family]
    (str weight " " size "px " family ", " canvas-font-fallback)))
 

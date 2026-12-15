@@ -116,17 +116,17 @@
 
   <!-- Wordmark and tagline -->
   <text x="196" y="146" font-family="Outfit, Liberation Sans, DejaVu Sans, sans-serif" font-size="88" font-weight="800" letter-spacing="-2" fill="#f8fafc">Boardle</text>
-  <text x="199" y="190" font-family="Inter, Liberation Sans, DejaVu Sans, sans-serif" font-size="29" font-weight="400" fill="#93a1ba">The daily meeple</text>
+  <text x="199" y="190" font-family="Plus Jakarta Sans, Liberation Sans, DejaVu Sans, sans-serif" font-size="29" font-weight="400" fill="#93a1ba">The daily meeple</text>
 
   <!-- Headline -->
   <rect x="80" y="276" width="88" height="6" rx="3" fill="#3b82f6"/>
   <text x="80" y="372" font-family="Outfit, Liberation Sans, DejaVu Sans, sans-serif" font-size="66" font-weight="700" fill="#f8fafc">Guess the hidden</text>
   <text x="80" y="450" font-family="Outfit, Liberation Sans, DejaVu Sans, sans-serif" font-size="66" font-weight="700" fill="#f8fafc">board game.</text>
-  <text x="80" y="532" font-family="Inter, Liberation Sans, DejaVu Sans, sans-serif" font-size="32" font-weight="400" fill="#a9b8cf">Five tries. New puzzle every day.</text>
+  <text x="80" y="532" font-family="Plus Jakarta Sans, Liberation Sans, DejaVu Sans, sans-serif" font-size="32" font-weight="400" fill="#a9b8cf">Five tries. New puzzle every day.</text>
 
   <!-- Game panel -->
   <rect x="742" y="96" width="390" height="420" rx="32" fill="#ffffff" fill-opacity="0.04" stroke="#ffffff" stroke-opacity="0.10" stroke-width="1.5"/>
-  <text x="937" y="160" text-anchor="middle" font-family="Inter, Liberation Sans, DejaVu Sans, sans-serif" font-size="20" font-weight="700" letter-spacing="3.5" fill="#7f90ab">TODAY'S PUZZLE</text>
+  <text x="937" y="160" text-anchor="middle" font-family="Plus Jakarta Sans, Liberation Sans, DejaVu Sans, sans-serif" font-size="20" font-weight="700" letter-spacing="3.5" fill="#7f90ab">TODAY'S PUZZLE</text>
 
   <!-- Row 1: down, up, match, down, down -->
   <g>
@@ -171,7 +171,7 @@
   </g>
 
   <rect x="842" y="408" width="190" height="46" rx="23" fill="#2563eb"/>
-  <text x="937" y="438" text-anchor="middle" font-family="Inter, Liberation Sans, DejaVu Sans, sans-serif" font-size="21" font-weight="700" fill="#ffffff">Solved in 3/5</text>
+  <text x="937" y="438" text-anchor="middle" font-family="Plus Jakarta Sans, Liberation Sans, DejaVu Sans, sans-serif" font-size="21" font-weight="700" fill="#ffffff">Solved in 3/5</text>
 
-  <text x="937" y="576" text-anchor="middle" font-family="Inter, Liberation Sans, DejaVu Sans, sans-serif" font-size="21" font-weight="700" letter-spacing="2.5" fill="#8091ac">BGG TOP 100 · DAILY</text>
+  <text x="937" y="576" text-anchor="middle" font-family="Plus Jakarta Sans, Liberation Sans, DejaVu Sans, sans-serif" font-size="21" font-weight="700" letter-spacing="2.5" fill="#8091ac">BGG TOP 100 · DAILY</text>
 </svg>
