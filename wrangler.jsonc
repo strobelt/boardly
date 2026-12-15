@@ -1,6 +1,6 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "boardly",
+  "name": "boardle",
   "compatibility_date": "2026-12-08",
   "observability": {
     "enabled": true
