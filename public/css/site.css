@@ -1,4 +1,55 @@
+/* Self-hosted variable fonts */
+@font-face {
+  font-family: "Outfit";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("/fonts/outfit-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7,
+    U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F,
+    U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F,
+    U+A720-A7FF;
+}
+
+@font-face {
+  font-family: "Outfit";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("/fonts/outfit-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6,
+    U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122,
+    U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("/fonts/inter-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7,
+    U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F,
+    U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F,
+    U+A720-A7FF;
+}
+
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("/fonts/inter-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6,
+    U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122,
+    U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
 :root {
+  --font-display: "Outfit", ui-sans-serif, system-ui, -apple-system,
+    "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --font-body: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI",
+    Roboto, Helvetica, Arial, sans-serif;
   --bg: #f4f7fb;
   --surface: #ffffff;
   --surface-2: #eef3f9;
@@ -54,14 +105,21 @@ html {
 
 body {
   margin: 0;
-  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
-    Helvetica, Arial, sans-serif;
+  font-family: var(--font-body);
   font-size: 1rem;
   line-height: 1.5;
   background: var(--bg);
   color: var(--text);
   -webkit-font-smoothing: antialiased;
   transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.wordmark,
+.howto-title,
+.endgame-title,
+.endgame-name,
+.answer-card-title {
+  font-family: var(--font-display);
 }
 
 ::selection {
@@ -104,24 +162,27 @@ a:hover {
   gap: 12px;
   margin: 0;
   font-size: 2.15rem;
-  font-weight: 750;
-  letter-spacing: -0.035em;
+  font-weight: 800;
+  letter-spacing: -0.04em;
 }
 
-.wordmark::before {
-  content: "";
-  width: 30px;
-  height: 30px;
-  border-radius: 10px;
-  background: linear-gradient(135deg, var(--accent), #7dd3fc);
-  box-shadow: 0 8px 20px var(--ring);
+.wordmark-icon {
+  flex: none;
+  width: 38px;
+  height: 38px;
+  filter: drop-shadow(0 6px 14px rgba(23, 32, 51, 0.20));
 }
 
 .tagline {
   margin: 6px 0 0;
   color: var(--muted);
   font-size: 0.95rem;
-  max-width: 48ch;
+  max-width: 52ch;
+}
+
+.tagline-brand {
+  color: var(--text);
+  font-weight: 600;
 }
 
 .header-actions {
@@ -285,6 +346,7 @@ a:hover {
 .howto-title {
   margin: 0 0 12px;
   font-size: 1.5rem;
+  font-weight: 700;
   letter-spacing: -0.02em;
 }
 
@@ -794,6 +856,7 @@ a:hover {
 .endgame-title {
   margin: 8px 0 2px;
   font-size: 1.5rem;
+  font-weight: 700;
   letter-spacing: -0.02em;
 }
 
@@ -849,6 +912,7 @@ a:hover {
 .endgame-name {
   margin: 12px 0 0;
   font-size: 1.1rem;
+  font-weight: 600;
 }
 
 .game-container .attr-container {
@@ -914,6 +978,7 @@ a:hover {
 .answer-card-title {
   margin: 2px 0 0;
   font-size: 1.2rem;
+  font-weight: 650;
 }
 
 .answer-card-meta {
@@ -1433,10 +1498,9 @@ html[data-theme="dark"] .guess-error {
     font-size: 1.7rem;
   }
 
-  .wordmark::before {
-    width: 24px;
-    height: 24px;
-    border-radius: 8px;
+  .wordmark-icon {
+    width: 30px;
+    height: 30px;
   }
 
   .tagline {

@@ -1,0 +1,177 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <defs>
+    <radialGradient id="og-glow-a" cx="0.12" cy="0.05" r="0.85">
+      <stop offset="0" stop-color="#2563eb" stop-opacity="0.55"/>
+      <stop offset="0.55" stop-color="#1d4ed8" stop-opacity="0.18"/>
+      <stop offset="1" stop-color="#0a1124" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="og-glow-b" cx="0.96" cy="1.02" r="0.7">
+      <stop offset="0" stop-color="#0e7490" stop-opacity="0.45"/>
+      <stop offset="1" stop-color="#0a1124" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="og-grid" width="60" height="60" patternUnits="userSpaceOnUse">
+      <path d="M60 0H0V60" fill="none" stroke="#ffffff" stroke-opacity="0.035" stroke-width="1"/>
+    </pattern>
+
+    <linearGradient id="og-tile" x1="8" y1="4" x2="56" y2="62" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#38bdf8"/>
+      <stop offset="0.45" stop-color="#2563eb"/>
+      <stop offset="1" stop-color="#1e3a8a"/>
+    </linearGradient>
+    <linearGradient id="og-gloss" x1="32" y1="2" x2="32" y2="38" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.30"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="og-depth" x1="32" y1="36" x2="32" y2="62" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#0b1e4a" stop-opacity="0"/>
+      <stop offset="1" stop-color="#0b1e4a" stop-opacity="0.30"/>
+    </linearGradient>
+    <linearGradient id="og-ivory" x1="18" y1="16" x2="46" y2="50" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#dbeafe"/>
+    </linearGradient>
+    <filter id="og-soft" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="1.8"/>
+    </filter>
+    <g id="og-meeple">
+      <path d="M32 4.7
+        C36.4 4.7 39.9 8.2 39.9 12.5
+        C39.9 14.6 39.1 16.5 37.8 17.9
+        L44.8 19.8
+        L54.4 23.1
+        C56.4 23.9 57.6 25.7 57.6 27.7
+        L57.6 29.8
+        C57.6 31.8 56.4 33.6 54.4 34.4
+        L47.7 36.1
+        C47.1 37.9 47.4 39.6 48.5 41.5
+        C50.5 45.3 53.9 51.7 55.9 55.6
+        C56.9 57.6 55.8 59 53.6 59
+        L38.9 59
+        C37.1 59 35.8 57.9 35.3 56.2
+        L32 45.8
+        L28.7 56.2
+        C28.2 57.9 26.9 59 25.1 59
+        L10.4 59
+        C8.2 59 7.1 57.6 8.1 55.6
+        C10.1 51.7 13.5 45.3 15.5 41.5
+        C16.6 39.6 16.9 37.9 16.3 36.1
+        L9.6 34.4
+        C7.6 33.6 6.4 31.8 6.4 29.8
+        L6.4 27.7
+        C6.4 25.7 7.6 23.9 9.6 23.1
+        L19.2 19.8
+        L26.2 17.9
+        C24.9 16.5 24.1 14.6 24.1 12.5
+        C24.1 8.2 27.6 4.7 32 4.7 Z"/>
+    </g>
+    <mask id="og-meeple-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="64">
+      <g fill="#ffffff">
+      <path d="M32 4.7
+        C36.4 4.7 39.9 8.2 39.9 12.5
+        C39.9 14.6 39.1 16.5 37.8 17.9
+        L44.8 19.8
+        L54.4 23.1
+        C56.4 23.9 57.6 25.7 57.6 27.7
+        L57.6 29.8
+        C57.6 31.8 56.4 33.6 54.4 34.4
+        L47.7 36.1
+        C47.1 37.9 47.4 39.6 48.5 41.5
+        C50.5 45.3 53.9 51.7 55.9 55.6
+        C56.9 57.6 55.8 59 53.6 59
+        L38.9 59
+        C37.1 59 35.8 57.9 35.3 56.2
+        L32 45.8
+        L28.7 56.2
+        C28.2 57.9 26.9 59 25.1 59
+        L10.4 59
+        C8.2 59 7.1 57.6 8.1 55.6
+        C10.1 51.7 13.5 45.3 15.5 41.5
+        C16.6 39.6 16.9 37.9 16.3 36.1
+        L9.6 34.4
+        C7.6 33.6 6.4 31.8 6.4 29.8
+        L6.4 27.7
+        C6.4 25.7 7.6 23.9 9.6 23.1
+        L19.2 19.8
+        L26.2 17.9
+        C24.9 16.5 24.1 14.6 24.1 12.5
+        C24.1 8.2 27.6 4.7 32 4.7 Z"/>
+      </g>
+    </mask>
+  </defs>
+
+  <rect width="1200" height="630" fill="#0a1124"/>
+  <rect width="1200" height="630" fill="url(#og-glow-a)"/>
+  <rect width="1200" height="630" fill="url(#og-glow-b)"/>
+  <rect width="1200" height="630" fill="url(#og-grid)"/>
+
+  <!-- Logo mark: bare meeple with four warm asymmetric triangles -->
+  <g transform="translate(76 63) scale(1.55)">
+    <g mask="url(#og-meeple-mask)">
+      <polygon points="37,33 68,-4 -4,-4" fill="#f59e0b"/>
+      <polygon points="37,33 -4,-4 -4,68" fill="#fbbf24"/>
+      <polygon points="37,33 -4,68 68,68" fill="#ea580c"/>
+      <polygon points="37,33 68,68 68,-4" fill="#dc2626"/>
+    </g>
+  </g>
+
+  <!-- Wordmark and tagline -->
+  <text x="196" y="146" font-family="Outfit, Liberation Sans, DejaVu Sans, sans-serif" font-size="88" font-weight="800" letter-spacing="-2" fill="#f8fafc">Boardle</text>
+  <text x="199" y="190" font-family="Inter, Liberation Sans, DejaVu Sans, sans-serif" font-size="29" font-weight="400" fill="#93a1ba">The daily meeple</text>
+
+  <!-- Headline -->
+  <rect x="80" y="276" width="88" height="6" rx="3" fill="#3b82f6"/>
+  <text x="80" y="372" font-family="Outfit, Liberation Sans, DejaVu Sans, sans-serif" font-size="66" font-weight="700" fill="#f8fafc">Guess the hidden</text>
+  <text x="80" y="450" font-family="Outfit, Liberation Sans, DejaVu Sans, sans-serif" font-size="66" font-weight="700" fill="#f8fafc">board game.</text>
+  <text x="80" y="532" font-family="Inter, Liberation Sans, DejaVu Sans, sans-serif" font-size="32" font-weight="400" fill="#a9b8cf">Five tries. New puzzle every day.</text>
+
+  <!-- Game panel -->
+  <rect x="742" y="96" width="390" height="420" rx="32" fill="#ffffff" fill-opacity="0.04" stroke="#ffffff" stroke-opacity="0.10" stroke-width="1.5"/>
+  <text x="937" y="160" text-anchor="middle" font-family="Inter, Liberation Sans, DejaVu Sans, sans-serif" font-size="20" font-weight="700" letter-spacing="3.5" fill="#7f90ab">TODAY'S PUZZLE</text>
+
+  <!-- Row 1: down, up, match, down, down -->
+  <g>
+    <rect x="783" y="196" width="52" height="52" rx="12" fill="#182742" stroke="#2c3e5f" stroke-width="1.5"/>
+    <path d="M809 216 L820 237 L798 237 Z" fill="#93a1ba"/>
+    <rect x="847" y="196" width="52" height="52" rx="12" fill="#182742" stroke="#2c3e5f" stroke-width="1.5"/>
+    <path d="M873 237 L884 216 L862 216 Z" fill="#93a1ba"/>
+    <rect x="911" y="196" width="52" height="52" rx="12" fill="#2563eb"/>
+    <path d="M927 223 L935 231 L947 216" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="975" y="196" width="52" height="52" rx="12" fill="#182742" stroke="#2c3e5f" stroke-width="1.5"/>
+    <path d="M1001 216 L1012 237 L990 237 Z" fill="#93a1ba"/>
+    <rect x="1039" y="196" width="52" height="52" rx="12" fill="#182742" stroke="#2c3e5f" stroke-width="1.5"/>
+    <path d="M1065 216 L1076 237 L1054 237 Z" fill="#93a1ba"/>
+  </g>
+
+  <!-- Row 2: up, match, match, down, up -->
+  <g>
+    <rect x="783" y="260" width="52" height="52" rx="12" fill="#182742" stroke="#2c3e5f" stroke-width="1.5"/>
+    <path d="M809 303 L820 282 L798 282 Z" fill="#93a1ba"/>
+    <rect x="847" y="260" width="52" height="52" rx="12" fill="#2563eb"/>
+    <path d="M863 287 L871 295 L883 280" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="911" y="260" width="52" height="52" rx="12" fill="#2563eb"/>
+    <path d="M927 287 L935 295 L947 280" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="975" y="260" width="52" height="52" rx="12" fill="#182742" stroke="#2c3e5f" stroke-width="1.5"/>
+    <path d="M1001 280 L1012 301 L990 301 Z" fill="#93a1ba"/>
+    <rect x="1039" y="260" width="52" height="52" rx="12" fill="#182742" stroke="#2c3e5f" stroke-width="1.5"/>
+    <path d="M1065 303 L1076 282 L1054 282 Z" fill="#93a1ba"/>
+  </g>
+
+  <!-- Row 3: all match -->
+  <g>
+    <rect x="783" y="324" width="52" height="52" rx="12" fill="#2563eb"/>
+    <path d="M799 351 L807 359 L819 344" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="847" y="324" width="52" height="52" rx="12" fill="#2563eb"/>
+    <path d="M863 351 L871 359 L883 344" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="911" y="324" width="52" height="52" rx="12" fill="#2563eb"/>
+    <path d="M927 351 L935 359 L947 344" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="975" y="324" width="52" height="52" rx="12" fill="#2563eb"/>
+    <path d="M991 351 L999 359 L1011 344" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="1039" y="324" width="52" height="52" rx="12" fill="#2563eb"/>
+    <path d="M1055 351 L1063 359 L1075 344" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+
+  <rect x="842" y="408" width="190" height="46" rx="23" fill="#2563eb"/>
+  <text x="937" y="438" text-anchor="middle" font-family="Inter, Liberation Sans, DejaVu Sans, sans-serif" font-size="21" font-weight="700" fill="#ffffff">Solved in 3/5</text>
+
+  <text x="937" y="576" text-anchor="middle" font-family="Inter, Liberation Sans, DejaVu Sans, sans-serif" font-size="21" font-weight="700" letter-spacing="2.5" fill="#8091ac">BGG TOP 100 · DAILY</text>
+</svg>

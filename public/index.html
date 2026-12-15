@@ -6,26 +6,32 @@
     <meta name="color-scheme" content="light dark">
     <meta name="theme-color" content="#f4f7fb" media="(prefers-color-scheme: light)">
     <meta name="theme-color" content="#0b1020" media="(prefers-color-scheme: dark)">
-    <meta name="description" content="Boardly is a Wordle-style daily game: guess the hidden board game from the BGG Top 100 in five tries.">
+    <meta name="description" content="The daily meeple — a Wordle-style game: guess the hidden board game from the BGG Top 100 in five tries.">
     <link rel="canonical" href="https://public-cool-wind-6543.fly.dev/">
     <meta property="og:type" content="website">
-    <meta property="og:site_name" content="Boardly">
-    <meta property="og:title" content="Boardly — Wordle for board games">
-    <meta property="og:description" content="Guess the hidden board game from the BGG Top 100 in five tries.">
+    <meta property="og:site_name" content="Boardle">
+    <meta property="og:title" content="Boardle — The daily meeple">
+    <meta property="og:description" content="The daily meeple — guess the hidden board game from the BGG Top 100 in five tries.">
     <meta property="og:url" content="https://public-cool-wind-6543.fly.dev/">
     <meta property="og:image" content="https://public-cool-wind-6543.fly.dev/og-image.png">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
-    <meta property="og:image:alt" content="Boardly — guess the hidden board game from the BGG Top 100">
+    <meta property="og:image:alt" content="Boardle — The daily meeple">
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="Boardly — Wordle for board games">
-    <meta name="twitter:description" content="Guess the hidden board game from the BGG Top 100 in five tries.">
+    <meta name="twitter:title" content="Boardle — The daily meeple">
+    <meta name="twitter:description" content="The daily meeple — guess the hidden board game from the BGG Top 100 in five tries.">
     <meta name="twitter:image" content="https://public-cool-wind-6543.fly.dev/og-image.png">
-    <title>Boardly — Wordle for board games</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+    <link rel="manifest" href="/site.webmanifest">
+    <link rel="preload" href="/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="/fonts/outfit-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <title>Boardle — The daily meeple</title>
     <script>
       (function () {
         try {
-          var stored = localStorage.getItem("boardly-theme");
+          var stored = localStorage.getItem("boardle-theme") || localStorage.getItem("boardly-theme");
           var dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
           document.documentElement.setAttribute(
             "data-theme",
@@ -44,6 +50,6 @@
       <p>please run <b>npx shadow-cljs watch app</b> in order to start the compiler</p>
     </div>
     <script src="/js/app.js" type="text/javascript"></script>
-    <script type="text/javascript">boardly.core.init_BANG_();</script>
+    <script type="text/javascript">boardle.core.init_BANG_();</script>
   </body>
 </html>

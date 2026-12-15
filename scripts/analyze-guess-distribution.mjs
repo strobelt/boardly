@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Analyze Boardly guess distributions under the information the app actually
+// Analyze Boardle guess distributions under the information the app actually
 // exposes.
 //
 // Current game (name/year only):
@@ -242,7 +242,7 @@ function summarizeRankBinarySearch(results) {
 
 function renderMarkdown(report) {
   const lines = [];
-  lines.push("# Boardly guess distribution");
+  lines.push("# Boardle guess distribution");
   lines.push("");
   lines.push(
     `Generated ${report.generatedAt} from ${report.gameCount} games.`

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Compare how different pieces of feedback improve the Boardly guess
+// Compare how different pieces of feedback improve the Boardle guess
 // distribution.
 //
 // The model is the same as `analyze-guess-distribution.mjs`: the player picks
@@ -336,7 +336,7 @@ const INFO_SETS = [
 
 function renderMarkdown(report) {
   const lines = [];
-  lines.push("# What feedback would improve Boardly?");
+  lines.push("# What feedback would improve Boardle?");
   lines.push("");
   lines.push(
     `Generated ${report.generatedAt} from ${report.gameCount} games. Each information set is simulated with ${report.trials.toLocaleString("en-US")} random games (seed ${report.seed}).`

@@ -28,7 +28,7 @@ export function addDays(dateString, days) {
 
 export function dailyGameId(games, date) {
   if (!games.length) return null;
-  return games[positiveMod(dateHash(`boardly:${date}`), games.length)].id;
+  return games[positiveMod(dateHash(`boardle:${date}`), games.length)].id;
 }
 
 export function buildDailySchedule(

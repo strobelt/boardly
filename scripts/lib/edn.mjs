@@ -1,4 +1,4 @@
-// Minimal EDN reader/writer for the generated Boardly data files.
+// Minimal EDN reader/writer for the generated Boardle data files.
 // It supports the subset we produce: maps, vectors, strings, keywords,
 // numbers, booleans, nil and comments.
 

@@ -1,7 +1,7 @@
-(ns boardly.logic-test
+(ns boardle.logic-test
   (:require [cljs.reader :as reader]
             [cljs.test :refer [deftest is testing]]
-            [boardly.logic :as logic]))
+            [boardle.logic :as logic]))
 
 (def node-fs (js/require "node:fs"))
 (def node-path (js/require "node:path"))
@@ -18,8 +18,8 @@
    {:id "c" :name "C"}])
 
 (deftest date-hash-is-stable
-  (is (= 198954782 (logic/date-hash "boardly:2026-12-07")))
-  (is (= 374665169 (logic/date-hash "boardly:2025-01-01"))))
+  (is (= 2098391826 (logic/date-hash "boardle:2026-12-07")))
+  (is (= -1823353267 (logic/date-hash "boardle:2025-01-01"))))
 
 (deftest brt-date-is-iso
   (is (re-matches #"\d{4}-\d{2}-\d{2}" (logic/brt-date))))
@@ -30,6 +30,7 @@
     (is (re-matches #"[0-9a-z]+" token))
     (is (not (.includes token (:id game))))
     (is (= game (logic/game-for-challenge-token [game] token)))
+    (is (= game (logic/game-for-challenge-token [game] "soqrvc")))
     (is (nil? (logic/game-for-challenge-token [game] "not-a-token")))
     (is (nil? (logic/game-for-challenge-token [] token)))))
 
@@ -39,7 +40,7 @@
                                        "2026-12-07")))))
 
 (deftest daily-game-falls-back-to-the-hash
-  (is (= "c" (:id (logic/daily-game-for sample-games {} "2026-12-07"))))
+  (is (= "a" (:id (logic/daily-game-for sample-games {} "2026-12-07"))))
   (is (nil? (logic/daily-game-for [] {} "2026-12-07"))))
 
 (deftest archived-games-are-not-chosen-for-new-dates
@@ -82,7 +83,7 @@
                                 :result :won
                                 :hint-used? false
                                 :gave-up? false})]
-    (is (.includes text "Boardly 2026-12-07"))
+    (is (.includes text "Boardle 2026-12-07"))
     (is (.includes text "🟩"))
     (is (.includes text "Solved in 1/5"))
     (is (not (.includes text "Secret")))))

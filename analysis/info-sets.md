@@ -1,4 +1,4 @@
-# What feedback would improve Boardly?
+# What feedback would improve Boardle?
 
 Generated 2026-12-08T00:27:28.453Z from 100 games. Each information set is simulated with 500,000 random games (seed 32567781).
 

@@ -1,4 +1,4 @@
-# Boardly guess distribution
+# Boardle guess distribution
 
 Generated 2026-12-08T00:27:30.799Z from 100 games.
 

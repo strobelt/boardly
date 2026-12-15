@@ -157,7 +157,7 @@ export async function loadToken(root) {
   throw new Error("Missing BGG_TOKEN (set it in the environment or in .env)");
 }
 
-export async function fetchText(url, token, userAgent = "boardly/1.0") {
+export async function fetchText(url, token, userAgent = "boardle/1.0") {
   for (let attempt = 1; attempt <= 5; attempt++) {
     const response = await fetch(url, {
       headers: {
@@ -187,7 +187,7 @@ export async function fetchText(url, token, userAgent = "boardly/1.0") {
 // --- BGG Top 100 feed -------------------------------------------------------
 
 export async function latestTop100() {
-  const html = await fetchText(FEED_URL, null, "boardly-top100-fetch/1.0");
+  const html = await fetchText(FEED_URL, null, "boardle-top100-fetch/1.0");
   const blocks = [...html.matchAll(
     /<div class="tgme_widget_message_text[^"]*"[^>]*>([\s\S]*?)<\/div>/g
   )].map((match) => match[1]);

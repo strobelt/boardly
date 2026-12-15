@@ -1,4 +1,4 @@
-(ns boardly.logic
+(ns boardle.logic
   (:require [clojure.string :as str]))
 
 (def max-guesses 5)
@@ -26,13 +26,19 @@
 ;; Challenge links use a token instead of the raw BoardGameGeek id so that the
 ;; answer is not visible in the URL. The salt is not a secret, but the token is
 ;; still opaque enough not to give the game away at a glance.
-(defn challenge-token [game]
-  (let [hash (date-hash (str "boardly:challenge:" (:id game)))]
+(defn challenge-token-for [salt game]
+  (let [hash (date-hash (str salt (:id game)))]
     (.toString (unsigned-bit-shift-right hash 0) 36)))
+
+(defn challenge-token [game]
+  (challenge-token-for "boardle:challenge:" game))
 
 (defn game-for-challenge-token [games token]
   (when (and (seq games) (seq token))
-    (first (filter #(= token (challenge-token %)) games))))
+    (first (filter #(or (= token (challenge-token %))
+                        ;; Links shared before the Boardle rename still work.
+                        (= token (challenge-token-for "boardly:challenge:" %)))
+                   games))))
 
 (defonce brt-date-formatter
   (js/Intl.DateTimeFormat.
@@ -61,7 +67,7 @@
           active (vec (remove :archived games))
           pool (if (seq active) active games)]
       (or game
-          (nth pool (mod (date-hash (str "boardly:" date)) (count pool)))))))
+          (nth pool (mod (date-hash (str "boardle:" date)) (count pool)))))))
 
 (defn attribute-feedback [attribute value baseline]
   (let [v (int value)
@@ -113,8 +119,8 @@
                                         (get guess attribute)
                                         (get game attribute)))))
         header (if (= mode :daily)
-                 (str "Boardly " date)
-                 "Boardly · Free play")
+                 (str "Boardle " date)
+                 "Boardle · Free play")
         outcome (case result
                   :won (str "Solved in " (count guesses) "/" max-guesses
                             (when hint-used? " (with hint)"))

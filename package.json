@@ -1,5 +1,5 @@
 {
-  "name": "boardly",
+  "name": "boardle",
   "private": true,
   "scripts": {
     "dev": "shadow-cljs watch app",
@@ -11,10 +11,13 @@
     "refresh-metadata": "node scripts/enrich-data.mjs",
     "build-schedule": "node scripts/build-daily-schedule.mjs",
     "analyze:distribution": "node scripts/analyze-guess-distribution.mjs",
-    "analyze:info-sets": "node scripts/analyze-info-sets.mjs"
+    "analyze:info-sets": "node scripts/analyze-info-sets.mjs",
+    "deploy": "npm run build && wrangler deploy",
+    "preview": "npm run build && wrangler dev"
   },
   "devDependencies": {
-    "shadow-cljs": "^2.19.2"
+    "shadow-cljs": "^2.19.2",
+    "wrangler": "^4.173.1"
   },
   "dependencies": {
     "react": "^17.0.2",

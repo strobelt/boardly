@@ -1,10 +1,10 @@
-(ns boardly.core
+(ns boardle.core
   (:require [reagent.core :refer [atom]]
             [reagent.dom :as d]
             [cljs.reader :as reader]
             [clojure.string :as str]
             ["react-select/creatable" :default Select]
-            [boardly.logic :as logic]))
+            [boardle.logic :as logic]))
 
 ;; ---------------------------------------------------------------------------
 ;; State
@@ -29,8 +29,8 @@
 (def image-open? (atom false))
 
 (def daily-date (atom (logic/brt-date)))
-(def daily-storage-key "boardly-daily")
-(def stats-storage-key "boardly-stats")
+(def daily-storage-key "boardle-daily")
+(def stats-storage-key "boardle-stats")
 (def max-guesses logic/max-guesses)
 
 ;; ---------------------------------------------------------------------------
@@ -45,8 +45,21 @@
 (defn safe-remove-item! [key]
   (try (.removeItem js/localStorage key) (catch :default _ nil)))
 
+;; Players who used the app under its old name keep their stats, daily progress,
+;; theme, mode, and onboarding state.
+(defn migrate-legacy-storage! []
+  (doseq [suffix ["daily" "stats" "mode" "theme" "onboarded"]]
+    (let [legacy-key (str "boardly-" suffix)
+          new-key (str "boardle-" suffix)
+          legacy-value (safe-get-item legacy-key)]
+      (when (and (some? legacy-value)
+                 (nil? (safe-get-item new-key)))
+        (safe-set-item! new-key legacy-value)))))
+
+(migrate-legacy-storage!)
+
 (defn stored-mode []
-  (if (= (safe-get-item "boardly-mode") "free") :free :daily))
+  (if (= (safe-get-item "boardle-mode") "free") :free :daily))
 
 (def mode (atom (stored-mode)))
 
@@ -163,7 +176,7 @@
 ;; Theme
 
 (defn stored-theme []
-  (safe-get-item "boardly-theme"))
+  (safe-get-item "boardle-theme"))
 
 (defn system-dark? []
   (try (.-matches (js/matchMedia "(prefers-color-scheme: dark)"))
@@ -185,7 +198,7 @@
 
 (defn toggle-theme []
   (reset! theme-preference (if (= @theme "dark") :light :dark))
-  (safe-set-item! "boardly-theme" (name @theme-preference))
+  (safe-set-item! "boardle-theme" (name @theme-preference))
   (apply-theme!))
 
 (defonce system-theme-listener
@@ -244,14 +257,14 @@
 (defn open-archive! [date]
   (start-archive! date)
   (reset! archive-open? false)
-  (safe-set-item! "boardly-mode" "daily")
+  (safe-set-item! "boardle-mode" "daily")
   (sync-url!))
 
 (defn back-to-today! []
   (reset! archive-date nil)
   (reset! archive-open? false)
   (reset! mode :daily)
-  (safe-set-item! "boardly-mode" "daily")
+  (safe-set-item! "boardle-mode" "daily")
   (sync-url!)
   (restore-daily!))
 
@@ -295,7 +308,7 @@
     (reset! mode new-mode)
     (reset! custom-game? false)
     (reset! archive-date nil)
-    (safe-set-item! "boardly-mode" (name new-mode))
+    (safe-set-item! "boardle-mode" (name new-mode))
     (sync-url!)
     (refresh-daily!)
     (if (= new-mode :daily)
@@ -389,7 +402,7 @@
                                 :url (share-play-url)})]
     (if (.-share js/navigator)
       (try
-        (-> (.share js/navigator #js {:title "Boardly" :text text})
+        (-> (.share js/navigator #js {:title "Boardle" :text text})
             (.catch (fn [_] (copy-text! text))))
         (catch :default _ (copy-text! text)))
       (copy-text! text))))
@@ -426,8 +439,13 @@
     :lost (if @gave-up? "Gave up" (str "X/" max-guesses))
     ""))
 
-(defn canvas-font [weight size]
-  (str weight " " size "px ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"))
+(def ^:private canvas-font-fallback
+  "ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif")
+
+(defn canvas-font
+  ([weight size] (canvas-font weight size "Inter"))
+  ([weight size family]
+   (str weight " " size "px " family ", " canvas-font-fallback)))
 
 (defn canvas-round-rect! [ctx x y w h r]
   (.beginPath ctx)
@@ -470,8 +488,8 @@
     (set! (.-textAlign ctx) "center")
     (set! (.-textBaseline ctx) "alphabetic")
     (set! (.-fillStyle ctx) "#f8fafc")
-    (set! (.-font ctx) (canvas-font "700" 64))
-    (.fillText ctx "Boardly" (/ size 2) 120)
+    (set! (.-font ctx) (canvas-font "800" 64 "Outfit"))
+    (.fillText ctx "Boardle" (/ size 2) 120)
     (set! (.-fillStyle ctx) "#93a1ba")
     (set! (.-font ctx) (canvas-font "400" 30))
     (.fillText ctx (image-date-label) (/ size 2) 168)
@@ -536,7 +554,7 @@
     canvas))
 
 (defn result-image-filename []
-  (str "boardly-" (or @archive-date @daily-date) ".png"))
+  (str "boardle-" (or @archive-date @daily-date) ".png"))
 
 (defn open-result-image! []
   (reset! result-image-url (.toDataURL (render-result-canvas) "image/png"))
@@ -866,7 +884,7 @@
       [:div {:class "image-modal-content"}
        [:h2 {:id "image-title" :class "howto-title"} "Share your result"]
        [:img {:src @result-image-url :class "result-image-preview"
-              :alt "Boardly result card"}]
+              :alt "Boardle result card"}]
        [:div {:class "image-actions"}
         [:button {:type "button" :class "primary-button"
                   :on-click save-result-image!}
@@ -957,12 +975,12 @@
 ;; Navigation and onboarding
 
 (defn stored-onboarded? []
-  (= "1" (safe-get-item "boardly-onboarded")))
+  (= "1" (safe-get-item "boardle-onboarded")))
 
 (def howto-open? (atom (not (stored-onboarded?))))
 
 (defn mark-onboarded! []
-  (safe-set-item! "boardly-onboarded" "1"))
+  (safe-set-item! "boardle-onboarded" "1"))
 
 (defn close-howto! []
   (reset! howto-open? false)
@@ -982,7 +1000,7 @@
                 :on-click close-howto!} "×"]
       [:div {:class "howto-content"}
        [:h2 {:id "howto-title" :class "howto-title"} "How to play?"]
-       [:p "Boardly is a Wordle-style guessing game. Find the hidden game from the BGG Top 100 in up to five guesses."]
+       [:p "Boardle is a Wordle-style guessing game. Find the hidden game from the BGG Top 100 in up to five guesses."]
        [:ul {:class "howto-list"}
         [:li "Blue means the value matches the hidden game exactly."]
         [:li "⬆️ and ⬇️ show whether the hidden game's value is higher or lower than your guess."]
@@ -1134,8 +1152,12 @@
 
    [:header {:class "site-header"}
     [:div
-     [:h1 {:class "wordmark"} "Boardly"]
-     [:p {:class "tagline"} "Guess the hidden board game from the BGG Top 100 in five tries."]
+     [:h1 {:class "wordmark"}
+      [:img {:class "wordmark-icon" :src "/logo.svg" :alt "" :width "38" :height "38"}]
+      "Boardle"]
+     [:p {:class "tagline"}
+      [:span {:class "tagline-brand"} "The daily meeple."]
+      " Guess the hidden board game from the BGG Top 100 in five tries."]
      [:button {:type "button" :class "link-button howto-link"
                :on-click (fn [] (reset! howto-open? true))}
       "How to play?"]]

@@ -1,4 +1,4 @@
-# Boardly
+# Boardle
 
 Board game Wordle using the Top 100 from BoardGameGeek.
 
@@ -56,11 +56,11 @@ For dates that are not in `daily.edn` the app falls back to the original
 deterministic rule:
 
 1. Format the current BRT date as `YYYY-MM-DD` (for example `2026-12-07`).
-2. Hash the string `boardly:YYYY-MM-DD` with the 32-bit FNV-1a hash.
+2. Hash the string `boardle:YYYY-MM-DD` with the 32-bit FNV-1a hash.
 3. Take that hash modulo the number of games and use the result as the index
    into the game list.
 
-The logic lives in `src/boardly/logic.cljs` and is covered by tests.
+The logic lives in `src/boardle/logic.cljs` and is covered by tests.
 
 ## Development
 
@@ -80,7 +80,7 @@ npx shadow-cljs browser-repl
 
 ## Tests
 
-Pure game logic lives in `src/boardly/logic.cljs` and is tested with
+Pure game logic lives in `src/boardle/logic.cljs` and is tested with
 `cljs.test` on Node:
 
 ```
