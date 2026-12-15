@@ -624,7 +624,7 @@ a:hover {
 
 .attr-value {
   margin-top: 3px;
-  font-size: 1.6rem;
+  font-size: 1.3rem;
   font-weight: 700;
   line-height: 1.15;
   font-variant-numeric: tabular-nums;
@@ -633,7 +633,7 @@ a:hover {
 .attr-hint {
   margin-top: 2px;
   color: var(--muted);
-  font-size: 0.62rem;
+  font-size: 0.8rem;
   font-weight: 600;
   line-height: 1.2;
 }
