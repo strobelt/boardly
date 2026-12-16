@@ -391,6 +391,12 @@
     (= @mode :daily) logic/site-url
     :else (str logic/site-url "?c=" (logic/challenge-token @chosen-game))))
 
+(defn windows-platform? []
+  (logic/windows-platform?
+   (or (some-> (.-userAgentData js/navigator) .-platform)
+       (.-platform js/navigator))
+   (.-userAgent js/navigator)))
+
 (defn share-result! []
   (let [text (logic/share-text {:date (or @archive-date @daily-date)
                                 :mode @mode
@@ -400,7 +406,7 @@
                                 :hint-used? (boolean @hint)
                                 :gave-up? @gave-up?
                                 :url (share-play-url)})]
-    (if (.-share js/navigator)
+    (if (and (.-share js/navigator) (not (windows-platform?)))
       (try
         (-> (.share js/navigator #js {:title "Boardle" :text text})
             (.catch (fn [_] (copy-text! text))))
@@ -1033,8 +1039,8 @@
        [:h2 {:id "howto-title" :class "howto-title"} "How to play?"]
        [:p "Boardle is a Wordle-style guessing game. Find the hidden game from the BGG Top 100 in up to five guesses."]
        [:ul {:class "howto-list"}
-        [:li "Blue means the value matches the hidden game exactly."]
-        [:li "⬆️ and ⬇️ show whether the hidden game's value is higher or lower than your guess."]
+        [:li "A blue card with a " [feedback-icon "✅"] " check means the value matches the hidden game exactly."]
+        [:li "The " [feedback-icon "⬆️"] " and " [feedback-icon "⬇️"] " arrows show whether the hidden game's value is higher or lower than your guess."]
         [:li "For rank, #1 is best. The label tells you whether the answer is slightly, clearly, or much better or worse."]
         [:li "After three guesses you can reveal one hint. Daily mode resets at midnight in Brasília time (BRT)."]
         [:li "When the game ends you can copy your result, share a spoiler-free image, or send a challenge link."]

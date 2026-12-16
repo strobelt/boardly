@@ -97,6 +97,14 @@
                                 :url "https://example.com/?d=2026-12-06"})]
     (is (.includes text "https://example.com/?d=2026-12-06"))))
 
+(deftest windows-platforms-skip-the-native-share-sheet
+  (is (logic/windows-platform? "Windows" "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"))
+  (is (logic/windows-platform? nil "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"))
+  (is (logic/windows-platform? "Win32" "Mozilla/5.0 (X11; Linux x86_64)"))
+  (is (not (logic/windows-platform? "macOS" "Mozilla/5.0 (Macintosh; Intel Mac OS X 14.0)")))
+  (is (not (logic/windows-platform? "Linux x86_64" "Mozilla/5.0 (X11; Linux x86_64)")))
+  (is (not (logic/windows-platform? nil nil))))
+
 (deftest past-dates-exclude-today-and-future
   (let [schedule {"2026-12-05" "a"
                   "2026-12-06" "b"

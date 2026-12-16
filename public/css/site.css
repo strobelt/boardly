@@ -375,6 +375,11 @@ a:hover {
   margin-top: 7px;
 }
 
+.howto-list .attr-icon {
+  vertical-align: -0.25em;
+  margin: 0 1px;
+}
+
 .howto-modal .primary-button {
   display: block;
   margin: 22px auto 0;

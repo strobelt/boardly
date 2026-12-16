@@ -104,6 +104,11 @@
 (defn duplicate-guess? [guesses game]
   (boolean (some #(= (:id %) (:id game)) guesses)))
 
+(defn windows-platform? [platform user-agent]
+  (let [combined (str platform " " user-agent)]
+    (boolean (some #(str/includes? combined %)
+                   ["Windows" "Win32" "Win64" "WinCE"]))))
+
 (defn share-cell [attribute value baseline]
   (let [arrow (:arrow (attribute-feedback attribute value baseline))]
     (case arrow
