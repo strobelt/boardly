@@ -168,6 +168,26 @@ The key result is that mechanics feedback is by far the strongest signal,
 followed by player count, play time, and rank. Year alone reaches 20% cumulative
 success only on the fifth guess; year plus mechanics reaches it on the second.
 
+## Top 500 difficulty analysis
+
+`scripts/analyze-top500.mjs` compares the shipped Top 100 with a 2026-12-15 BGG
+Top 500 snapshot and models what an auto-filtered guess list would do. It uses
+the app's exact feedback semantics (rank buckets, numeric comparisons, and the
+shared-mechanics intersection) and writes:
+
+- `analysis/top500-difficulty.json` — machine-readable results
+- `analysis/top500-difficulty.md` — full report
+- `analysis/top500-difficulty.csv` — spreadsheet-friendly summary
+
+```
+npm run analyze:top500
+```
+
+The 500-game input is cached in `analysis/top500-games.json`; the 100-game
+baseline is read from `public/data/games.edn`. The headline: year-only filtering
+drops from 31.5% to 7.5% success within five guesses, while filtering by all
+feedback raises both pools to 100% and makes the Top 500 average 2.5 guesses.
+
 ## Continuous integration
 
 `.github/workflows/ci.yml` runs on every push and pull request:

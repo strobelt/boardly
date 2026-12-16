@@ -1,0 +1,17 @@
+pool,filter,games,solved_pct,fail_pct,avg_guesses,guess_1_pct,guess_2_pct,guess_3_pct,guess_4_pct,guess_5_pct,candidates_after_1_median,candidates_after_1_unique_pct,candidates_after_2_median,candidates_after_2_unique_pct,greedy_solved_pct,greedy_avg_guesses
+Top 100 (shipped),Year only (current UI),100,31.47,68.53,3.91,1.04,2.93,5.96,9.44,12.11,63,0.04,36,0.39,42,4.024
+Top 100 (shipped),Rank only,100,71.6,28.4,3.948,1.02,5.5,15.17,24.41,25.5,37,0.07,8,1.82,92,3.935
+Top 100 (shipped),Year + rank,100,97.6,2.4,3.481,1.03,12.35,36.18,34.77,13.28,15,2.81,3,21.25,100,3.07
+Top 100 (shipped),Year + players + play time,100,93.69,6.31,3.163,1.04,24.25,36.41,22.37,9.62,8,10.11,3,30.99,98,2.796
+Top 100 (shipped),All numeric (year + rank + players + play time),100,99.99,0.01,2.611,0.99,46.4,43.71,8.36,0.54,3,28.55,1,71.72,100,2.34
+Top 100 (shipped),Mechanics only,100,99.78,0.22,2.665,1.01,46.13,39.83,10.91,1.89,3,31.48,1,62.5,100,2.18
+Top 100 (shipped),All feedback (numeric + mechanics),100,100,0,2.113,1,86.8,12.13,0.06,0,1,80.07,1,99.04,100,1.99
+Top 100 (shipped),Pure random (no feedback),100,4.94,95.06,2.981,1.02,0.98,1,0.98,0.97,,,,,,
+Top 500 (snapshot),Year only (current UI),500,7.48,92.52,4.012,0.2,0.61,1.29,2.19,3.2,341,0,177,0.02,9.6,4.125
+Top 500 (snapshot),Rank only,500,28.24,71.76,4.26,0.19,1.17,3.89,8.84,14.15,325,0,161,0.29,43,4.377
+Top 500 (snapshot),Year + rank,500,65.85,34.15,4.146,0.21,2.72,11.8,23.61,27.51,179,0.43,39,4.52,99,4.03
+Top 500 (snapshot),Year + players + play time,500,82.15,17.85,3.725,0.21,7.68,25.94,29.01,19.31,37,1.79,7,13.71,94.8,3.468
+Top 500 (snapshot),All numeric (year + rank + players + play time),500,98.46,1.54,3.307,0.2,16.24,43.79,29.52,8.7,20,7.16,2,36.49,100,2.908
+Top 500 (snapshot),Mechanics only,500,86.26,13.74,3.41,0.21,15.76,32.19,24.67,13.43,39,8.48,5,26.56,98.8,2.348
+Top 500 (snapshot),All feedback (numeric + mechanics),500,100,0,2.505,0.21,53.37,42.17,4.17,0.08,2,40.24,1,84.91,100,2.056
+Top 500 (snapshot),Pure random (no feedback),500,1.01,98.99,3.029,0.2,0.2,0.19,0.2,0.22,,,,,,
