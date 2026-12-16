@@ -10,9 +10,10 @@
    :minplayers    "Min Players"
    :maxplayers    "Max Players"
    :playingtime   "Play Time"
+   :weight        "Weight"
    :yearpublished "Year"})
 
-(def attribute-order [:rank :minplayers :maxplayers :playingtime :yearpublished])
+(def attribute-order [:rank :minplayers :maxplayers :playingtime :weight :yearpublished])
 
 ;; 32-bit FNV-1a. Signed on purpose so it matches the JavaScript helper used by
 ;; the data scripts; `mod` is floor-mod in ClojureScript.
@@ -88,37 +89,67 @@
    (and (carried-over-daily? state)
         (or (seq guesses) endgame hint gave-up?))))
 
+(defn weight-number [value]
+  (let [number (js/parseFloat (str value))]
+    (when-not (js/isNaN number) number)))
+
+(defn weight-tenths [value]
+  (when-let [number (weight-number value)]
+    (js/Math.round (* number 10))))
+
+(defn format-weight [value]
+  (if-let [number (weight-number value)]
+    (.toFixed number 1)
+    value))
+
+(defn display-value [attribute value]
+  (if (= "Weight" attribute)
+    (format-weight value)
+    value))
+
 (defn attribute-feedback [attribute value baseline]
-  (let [v (int value)
-        b (int baseline)
-        rank? (= "Rank" attribute)]
-    (cond
-      (= v b)
-      {:arrow "✅" :title "Exact match"}
+  (let [weight? (= "Weight" attribute)
+        missing? (or (nil? value) (nil? baseline)
+                     (= "" value) (= "" baseline))]
+    (if missing?
+      {:arrow "⬜"}
+      (let [v (if weight? (weight-tenths value) (int value))
+            b (if weight? (weight-tenths baseline) (int baseline))
+            rank? (= "Rank" attribute)]
+        (cond
+          (or (nil? v) (nil? b))
+          {:arrow "⬜"}
 
-      rank?
-      (let [better? (> v b)
-            distance (js/Math.abs (- v b))
-            label (cond
-                    (<= distance 5) (if better? "Slightly better" "Slightly worse")
-                    (<= distance 20) (if better? "Better rank" "Worse rank")
-                    :else (if better? "Much better" "Much worse"))
-            direction (if better? "better" "worse")
-            number (if better? "smaller" "larger")]
-        {:arrow (if better? "⬆️" "⬇️")
-         :label label
-         :title (str "The answer is " distance " place"
-                     (when (not= distance 1) "s") " " direction
-                     " (a " number " BGG rank number).")})
+          (= v b)
+          {:arrow "✅" :title "Exact match"}
 
-      :else
-      (if (< v b)
-        {:arrow "⬆️"
-         :label "Higher"
-         :title "The answer's value is higher than this guess."}
-        {:arrow "⬇️"
-         :label "Lower"
-         :title "The answer's value is lower than this guess."}))))
+          rank?
+          (let [better? (> v b)
+                distance (js/Math.abs (- v b))
+                label (cond
+                        (<= distance 5) (if better? "Slightly better" "Slightly worse")
+                        (<= distance 20) (if better? "Better rank" "Worse rank")
+                        :else (if better? "Much better" "Much worse"))
+                direction (if better? "better" "worse")
+                number (if better? "smaller" "larger")]
+            {:arrow (if better? "⬆️" "⬇️")
+             :label label
+             :title (str "The answer is " distance " place"
+                         (when (not= distance 1) "s") " " direction
+                         " (a " number " BGG rank number).")})
+
+          :else
+          (if (< v b)
+            {:arrow "⬆️"
+             :label "Higher"
+             :title (str "The answer's "
+                         (if weight? "weight" "value")
+                         " is higher than this guess.")}
+            {:arrow "⬇️"
+             :label "Lower"
+             :title (str "The answer's "
+                         (if weight? "weight" "value")
+                         " is lower than this guess.")}))))))
 
 (defn duplicate-guess? [guesses game]
   (boolean (some #(= (:id %) (:id game)) guesses)))
@@ -178,9 +209,12 @@
   (boolean (some #(= (get % attribute) (get game attribute)) guesses)))
 
 (defn hint-candidates [game guesses]
-  (let [guessed-mechanics (set (mapcat :mechanics guesses))
-        answer-mechanics (vec (remove guessed-mechanics (:mechanics game)))
-        mechanic (when (seq answer-mechanics) (rand-nth answer-mechanics))]
+  (let [seen-themes (set (mapcat :categories guesses))
+        answer-themes (vec (remove seen-themes (:categories game)))
+        theme (when (seq answer-themes) (rand-nth answer-themes))
+        weight-seen? (boolean (some #(= (weight-tenths (:weight %))
+                                        (weight-tenths (:weight game)))
+                                    guesses))]
     (cond-> []
       (not (matched-attribute? guesses game :yearpublished))
       (conj {:key :yearpublished
@@ -197,10 +231,15 @@
              :label "Play Time"
              :text (str "Plays in about " (:playingtime game) " minutes.")})
 
-      mechanic
-      (conj {:key :mechanic
-             :label "Mechanic"
-             :text (str "Uses the mechanic “" mechanic "”.")}))))
+      (not weight-seen?)
+      (conj {:key :weight
+             :label "Weight"
+             :text (str "Has a BGG weight of " (format-weight (:weight game)) " / 5.")})
+
+      theme
+      (conj {:key :theme
+             :label "Theme"
+             :text (str "Is a “" theme "” game.")}))))
 
 (defn pick-hint [game guesses]
   (when-let [candidates (seq (hint-candidates game guesses))]

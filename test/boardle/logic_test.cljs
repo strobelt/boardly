@@ -67,15 +67,28 @@
   (is (= "⬇️" (:arrow (logic/attribute-feedback "Year" "2020" "2010"))))
   (is (= "Lower" (:label (logic/attribute-feedback "Year" "2020" "2010")))))
 
+(deftest weight-feedback-compares-one-decimal-place
+  (is (= "✅" (:arrow (logic/attribute-feedback "Weight" "3.84" "3.82"))))
+  (is (= "✅" (:arrow (logic/attribute-feedback "Weight" "3.80" "3.84"))))
+  (is (= "⬆️" (:arrow (logic/attribute-feedback "Weight" "3.2" "3.8"))))
+  (is (= "⬇️" (:arrow (logic/attribute-feedback "Weight" "4.1" "3.5"))))
+  (is (= "3.9" (logic/format-weight "3.8578")))
+  (is (= "3.0" (logic/format-weight "3")))
+  (is (= "not-a-number" (logic/format-weight "not-a-number")))
+  (is (= "3.9" (logic/display-value "Weight" "3.8578")))
+  (is (= "2018" (logic/display-value "Year" "2018")))
+  (is (= 6 (count logic/attribute-order)))
+  (is (contains? (set logic/attribute-order) :weight)))
+
 (deftest duplicate-guesses-are-detected
   (is (logic/duplicate-guess? [{:id "a"}] {:id "a"}))
   (is (not (logic/duplicate-guess? [{:id "a"}] {:id "b"}))))
 
 (deftest share-text-does-not-spoil-the-answer
   (let [game {:id "a" :name "Secret" :rank "10" :minplayers "2" :maxplayers "4"
-              :playingtime "60" :yearpublished "2020"}
+              :playingtime "60" :weight "3.4" :yearpublished "2020"}
         guesses [{:id "b" :name "Guess" :rank "20" :minplayers "2" :maxplayers "4"
-                  :playingtime "90" :yearpublished "2010"}]
+                  :playingtime "90" :weight "2.8" :yearpublished "2010"}]
         text (logic/share-text {:date "2026-12-07"
                                 :mode :daily
                                 :guesses guesses
@@ -174,20 +187,23 @@
 
 (deftest hints-avoid-known-facts
   (let [game {:id "a" :yearpublished "2020" :minplayers "2" :maxplayers "4"
-              :playingtime "60" :mechanics ["Deck Building" "Drafting"]}
+              :playingtime "60" :weight "3.4"
+              :categories ["Deck Building" "Drafting"]}
         candidates (logic/hint-candidates game [{:id "b" :yearpublished "2020"}])
         keys (set (map :key candidates))]
     (is (not (contains? keys :yearpublished)))
     (is (contains? keys :minplayers))
     (is (contains? keys :playingtime))
-    (is (contains? keys :mechanic))))
+    (is (contains? keys :weight))
+    (is (contains? keys :theme))))
 
 (deftest real-data-files-parse
   (let [games (read-data-file "games.edn")
         schedule (read-data-file "daily.edn")
         game-ids (set (map :id games))]
     (is (= 100 (count games)))
-    (is (every? #(and (:id %) (:name %) (:rank %) (:thumbnail %) (:image %))
+    (is (every? #(and (:id %) (:name %) (:rank %) (:thumbnail %) (:image %)
+                      (:weight %) (seq (:categories %)))
                 games))
     (is (>= (count schedule) 1000))
     (is (contains? schedule "2026-12-07"))

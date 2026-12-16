@@ -581,7 +581,7 @@ a:hover {
 
 .attr-container {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 8px;
   margin-top: 14px;
 }
@@ -659,16 +659,16 @@ a:hover {
   color: var(--surface);
 }
 
-/* Mechanics */
+/* Themes */
 
-.mechanics {
+.themes {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
   margin-top: 12px;
 }
 
-.mechanic-chip {
+.theme-chip {
   padding: 4px 10px;
   border: 1px solid var(--border);
   border-radius: 999px;
@@ -678,14 +678,14 @@ a:hover {
   transition: background-color 0.16s ease, border-color 0.16s ease;
 }
 
-.mechanic-match {
+.theme-match {
   border-color: var(--match-border);
   background: var(--match);
   color: var(--match-text);
   font-weight: 600;
 }
 
-.mechanic-match::before {
+.theme-match::before {
   content: "✓ ";
 }
 
@@ -775,7 +775,7 @@ a:hover {
   text-transform: uppercase;
 }
 
-.mechanics-sidebar {
+.themes-sidebar {
   margin-top: 0;
 }
 
@@ -942,7 +942,7 @@ a:hover {
   margin-top: 16px;
 }
 
-.game-container .mechanics {
+.game-container .themes {
   justify-content: center;
 }
 

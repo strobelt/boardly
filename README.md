@@ -9,14 +9,14 @@ Play it [here](https://boardle.app/).
 - **Daily puzzle** — the same game for everyone, chosen from a published
   schedule and resetting at midnight in Brasília time (BRT).
 - **Free play** — a random game; play as many as you like.
-- **Five guesses** with feedback on rank, year, player count, play time, and
-  mechanics.
+- **Five guesses** with feedback on rank, year, player count, play time,
+  weight, and shared themes.
 - **Finer rank feedback** — the answer is described as slightly, clearly, or
   much better/worse, not just higher/lower.
 - **Hints** — after three guesses you can reveal one hint.
 - **Give up** — reveal the answer when you are stuck.
 - **Rich reveal** — cover image, description, designer, categories, weight,
-  rating, and games with similar mechanics.
+  rating, and games with similar themes.
 - **Shareable results** — spoiler-free emoji grid, a generated result image with
   a play link, and challenge links.
 - **Past puzzle archive** — replay any earlier daily from the Archive; archive

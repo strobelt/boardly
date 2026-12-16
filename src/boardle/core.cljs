@@ -461,6 +461,7 @@
    :minplayers "Min"
    :maxplayers "Max"
    :playingtime "Time"
+   :weight "Weight"
    :yearpublished "Year"})
 
 (defn result-image-rows []
@@ -513,9 +514,10 @@
         ctx (.getContext canvas "2d")
         rows (vec (result-image-rows))
         row-count (max 1 (count rows))
+        column-count (count logic/attribute-order)
         cell 88
         gap 16
-        grid-width (+ (* 5 cell) (* 4 gap))
+        grid-width (+ (* column-count cell) (* (dec column-count) gap))
         grid-height (+ (* row-count cell) (* (dec row-count) gap))
         start-x (/ (- size grid-width) 2)
         start-y (+ 240 (max 0 (quot (- 500 grid-height) 2)))]
@@ -689,13 +691,15 @@
       [:path {:d path}]]]))
 
 (defn attribute-card [attribute value baseline]
-  (let [{:keys [arrow label title]} (logic/attribute-feedback attribute value baseline)]
+  (let [{:keys [arrow label title]} (logic/attribute-feedback attribute value baseline)
+        match? (= arrow "✅")
+        display (logic/display-value attribute value)]
     [:div {:key attribute
-           :class (str "guess-attr" (when (= (int value) (int baseline)) " attr-match"))
+           :class (str "guess-attr" (when match? " attr-match"))
            :title title
-           :aria-label (str attribute ": " value ". " title)}
+           :aria-label (str attribute ": " display ". " title)}
      [:div {:class "attr-label"} attribute]
-     [:div {:class "attr-value"} value]
+     [:div {:class "attr-value"} display]
      [:div {:class "attr-hint"}
       [feedback-icon arrow]
       (when label [:span label])]]))
@@ -712,29 +716,34 @@
    label])
 
 (defn matched-attributes []
-  (->> @guesses
-       (mapcat (fn [g]
-                 (for [a (keys logic/guess-attrs)
-                       :when (= (a g) (a @chosen-game))]
-                   [(a logic/guess-attrs) (a g)])))
+  (->> logic/attribute-order
+       (mapcat (fn [attribute]
+                 (let [label (get logic/guess-attrs attribute)]
+                   (for [g @guesses
+                         :let [feedback (logic/attribute-feedback
+                                         label
+                                         (get g attribute)
+                                         (get @chosen-game attribute))]
+                         :when (= "✅" (:arrow feedback))]
+                     [label (logic/display-value label (get g attribute))]))))
        (distinct)))
 
-(defn matched-mechanics []
-  (let [hidden (set (:mechanics @chosen-game))]
+(defn matched-themes []
+  (let [hidden (set (:categories @chosen-game))]
     (->> @guesses
-         (mapcat :mechanics)
+         (mapcat :categories)
          (filter hidden)
          (distinct))))
 
-(defn mechanics-row [game baseline]
-  (when (seq (:mechanics game))
-    (let [matches (set (:mechanics baseline))]
-      [:div {:class "mechanics"}
-       (for [mechanic (:mechanics game)]
-         [:span {:key mechanic
-                 :class (str "mechanic-chip"
-                             (when (contains? matches mechanic) " mechanic-match"))}
-          mechanic])])))
+(defn themes-row [game baseline]
+  (when (seq (:categories game))
+    (let [matches (set (:categories baseline))]
+      [:div {:class "themes"}
+       (for [theme (:categories game)]
+         [:span {:key theme
+                 :class (str "theme-chip"
+                             (when (contains? matches theme) " theme-match"))}
+          theme])])))
 
 (defn render-guess [g]
   [:article {:key (str (::guess-key g)) :class "guess"}
@@ -748,8 +757,8 @@
       [bgg-link g "BGG ↗"]]]]
    [:div {:class "attr-container"}
     (map (fn [a] (attribute-card (a logic/guess-attrs) (a g) (a @chosen-game)))
-         (keys logic/guess-attrs))]
-   (mechanics-row g @chosen-game)])
+         logic/attribute-order)]
+   (themes-row g @chosen-game)])
 
 (defn visible-guesses []
   (let [answered-id (when (= @endgame-state :won)
@@ -762,8 +771,8 @@
   [:div {:class "answer-facts"}
    [:div {:class "attr-container"}
     (map (fn [a] (attribute-card (a logic/guess-attrs) (a @chosen-game) (a @chosen-game)))
-         (keys logic/guess-attrs))]
-   (mechanics-row @chosen-game nil)])
+         logic/attribute-order)]
+   (themes-row @chosen-game nil)])
 
 ;; ---------------------------------------------------------------------------
 ;; Rich reveal
@@ -775,10 +784,10 @@
         (.toFixed number 2)))))
 
 (defn related-games [game limit]
-  (let [hidden (set (:mechanics game))]
+  (let [hidden (set (:categories game))]
     (->> @games
          (remove #(= (:id %) (:id game)))
-         (map (fn [other] [other (count (filter hidden (:mechanics other)))]))
+         (map (fn [other] [other (count (filter hidden (:categories other)))]))
          (filter #(pos? (second %)))
          (sort-by second >)
          (take limit)
@@ -786,7 +795,7 @@
 
 (defn rich-reveal [game]
   (let [related (seq (related-games game 3))
-        weight (format-number (:weight game))
+        weight (logic/format-weight (:weight game))
         rating (format-number (:rating game))]
     [:section {:class "rich-reveal"}
      (when (seq (:description game))
@@ -808,7 +817,7 @@
         (when rating (str "Rating " rating " / 10"))])
      (when related
        [:div {:class "related-games"}
-        [:h3 {:class "related-heading"} "Games with similar mechanics"]
+        [:h3 {:class "related-heading"} "Games with similar themes"]
         [:ul {:class "related-list"}
          (for [other related]
            [:li {:key (:id other)}
@@ -1092,6 +1101,7 @@
         [:li "A blue card with a " [feedback-icon "✅"] " check means the value matches the hidden game exactly."]
         [:li "The " [feedback-icon "⬆️"] " and " [feedback-icon "⬇️"] " arrows show whether the hidden game's value is higher or lower than your guess."]
         [:li "For rank, #1 is best. The label tells you whether the answer is slightly, clearly, or much better or worse."]
+        [:li "Theme chips show the categories a guess shares with the hidden game. Weight is BGG's complexity rating, shown to one decimal place."]
         [:li "After three guesses you can reveal one hint. Daily mode resets at midnight in Brasília time (BRT)."]
         [:li "When the game ends you can copy your result, share a spoiler-free image, or send a challenge link."]
         [:li "Past dailies are available in the Archive. Replays do not affect your stats."]]
@@ -1137,7 +1147,7 @@
 
 (defn sidebar []
   (let [attrs (matched-attributes)
-        matched (matched-mechanics)]
+        matched (matched-themes)]
     [:aside {:class "sidebar"}
      [:section {:class "panel" :aria-live "polite"}
       [:h2 {:class "panel-title"} "Correct so far"]
@@ -1153,10 +1163,10 @@
                [:span {:class "fact-value"} value]])])
          (when (seq matched)
            [:div {:class "fact-group"}
-            [:h3 {:class "fact-heading"} "Mechanics"]
-            [:div {:class "mechanics mechanics-sidebar"}
-             (for [mechanic matched]
-               [:span {:key mechanic :class "mechanic-chip mechanic-match"} mechanic])]])])]]))
+            [:h3 {:class "fact-heading"} "Themes"]
+            [:div {:class "themes themes-sidebar"}
+             (for [theme matched]
+               [:span {:key theme :class "theme-chip theme-match"} theme])]])])]]))
 
 (defn search-panel []
   [:section {:class (str "search-panel"
