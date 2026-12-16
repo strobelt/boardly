@@ -696,6 +696,13 @@
          (keys logic/guess-attrs))]
    (mechanics-row g @chosen-game)])
 
+(defn visible-guesses []
+  (let [answered-id (when (= @endgame-state :won)
+                      (:id @chosen-game))]
+    (->> @guesses
+         (remove #(and answered-id (= (:id %) answered-id)))
+         reverse)))
+
 (defn answer-facts []
   [:div {:class "answer-facts"}
    [:div {:class "attr-container"}
@@ -954,22 +961,31 @@
 
 (defn answer-card []
   (when @endgame-state
-    [:section {:class "answer-card" :aria-live "polite"}
-     [:div {:class "answer-card-head"}
-      [:span {:class "answer-card-badge"}
-       (if (= @endgame-state :won) "🎉" "😅")]
-      [:div {:class "answer-card-heading"}
-       [:p {:class "answer-card-kicker"} "The answer was"]
-       [:h2 {:class "answer-card-title"} (:name @chosen-game)]
-       [:p {:class "answer-card-meta"}
-        (str "#" (:rank @chosen-game) " · " (:yearpublished @chosen-game) " · ")
-        [bgg-link @chosen-game "BGG ↗"]]]]
-     [:div {:class "answer-card-body"}
-      [:img {:src (game-full-image @chosen-game) :class "answer-card-image"
-             :alt (:name @chosen-game) :loading "lazy" :decoding "async"}]
-      [answer-facts]]
-     [rich-reveal @chosen-game]
-     [result-actions]]))
+    (let [won? (= @endgame-state :won)
+          game @chosen-game]
+      [:section {:class (str "answer-card "
+                             (if won? "answer-card--won" "answer-card--lost"))
+                 :aria-live "polite"}
+       [:div {:class "answer-card-hero"}
+        [:div {:class "answer-card-art"}
+         [:img {:src (game-full-image game) :class "answer-card-image"
+                :alt (:name game) :loading "lazy" :decoding "async"}]
+         [:span {:class "answer-card-badge" :aria-hidden "true"}
+          (if won? "🎉" "😅")]]
+        [:div {:class "answer-card-heading"}
+         [:p {:class "answer-card-kicker"}
+          (if won?
+            (str "Solved in " (count @guesses) "/" max-guesses
+                 (when @hint " · with a hint"))
+            (if @gave-up? "You gave up" "Out of guesses"))]
+         [:h2 {:class "answer-card-title"} (:name game)]
+         [:p {:class "answer-card-meta"}
+          (str "#" (:rank game) " · " (:yearpublished game) " · ")
+          [bgg-link game "BGG ↗"]]]]
+       [:div {:class "answer-card-body"}
+        [answer-facts]]
+       [rich-reveal game]
+       [result-actions]])))
 
 ;; ---------------------------------------------------------------------------
 ;; Navigation and onboarding
@@ -1124,7 +1140,7 @@
     [search-panel]
     [answer-card]
     [:div {:class "guesses"}
-     (map render-guess (reverse @guesses))]]
+     (map render-guess (visible-guesses))]]
    [sidebar]])
 
 (defn loading-page []
@@ -1151,16 +1167,13 @@
    [how-to-play]
 
    [:header {:class "site-header"}
-    [:div
+    [:div {:class "site-header-brand"}
      [:h1 {:class "wordmark"}
       [:img {:class "wordmark-icon" :src "/logo.svg" :alt "" :width "38" :height "38"}]
       "Boardle"]
      [:p {:class "tagline"}
       [:span {:class "tagline-brand"} "The daily meeple."]
-      " Guess the hidden board game from the BGG Top 100 in five tries."]
-     [:button {:type "button" :class "link-button howto-link"
-               :on-click (fn [] (reset! howto-open? true))}
-      "How to play?"]]
+      " Guess the hidden board game from the BGG Top 100 in five tries."]]
     [:div {:class "header-actions"}
      (when (and (= @mode :free) (= @data-state :ready) (not @custom-game?))
        [:button {:type "button" :class "ghost-button"
@@ -1184,6 +1197,9 @@
      [:button {:type "button" :class "ghost-button"
                :on-click (fn [] (reset! stats-open? true))}
       "Stats"]
+     [:button {:type "button" :class "ghost-button"
+               :on-click (fn [] (reset! howto-open? true))}
+      "How to play?"]
      [:div {:class "guess-amount"} "Guesses " (count @guesses) "/" max-guesses]
      [theme-toggle]]]
 

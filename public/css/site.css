@@ -153,7 +153,11 @@ a:hover {
   margin-bottom: 28px;
   padding-bottom: 22px;
   border-bottom: 1px solid var(--border);
-  flex-wrap: wrap;
+}
+
+.site-header-brand {
+  flex: 1 1 auto;
+  min-width: 0;
 }
 
 .wordmark {
@@ -186,11 +190,11 @@ a:hover {
 }
 
 .header-actions {
+  flex: 0 0 auto;
   display: flex;
   align-items: center;
   justify-content: flex-end;
   gap: 10px;
-  flex-wrap: wrap;
 }
 
 .guess-amount {
@@ -374,18 +378,6 @@ a:hover {
 .howto-modal .primary-button {
   display: block;
   margin: 22px auto 0;
-}
-
-.site-header .howto-link {
-  display: inline-block;
-  margin-top: 8px;
-  font-size: 0.85rem;
-  text-decoration: none;
-}
-
-.site-header .howto-link:hover {
-  color: var(--accent);
-  text-decoration: underline;
 }
 
 /* Search */
@@ -938,14 +930,36 @@ a:hover {
 /* Persistent answer card */
 
 .answer-card {
+  --answer-accent: #10b981;
+  --answer-accent-2: #6ee7b7;
+  --answer-ink: #047857;
+  --answer-soft: rgba(16, 185, 129, 0.12);
   position: relative;
   margin-top: 14px;
   padding: 18px;
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  background: var(--surface);
+  background:
+    radial-gradient(130% 150% at 100% 0%, var(--answer-soft), transparent 58%),
+    var(--surface);
   box-shadow: var(--shadow);
   overflow: hidden;
+  animation: rise 0.3s ease both;
+}
+
+.answer-card--lost {
+  --answer-accent: #f59e0b;
+  --answer-accent-2: #fcd34d;
+  --answer-ink: #b45309;
+  --answer-soft: rgba(245, 158, 11, 0.14);
+}
+
+html[data-theme="dark"] .answer-card {
+  --answer-ink: #6ee7b7;
+}
+
+html[data-theme="dark"] .answer-card--lost {
+  --answer-ink: #fcd34d;
 }
 
 .answer-card::before {
@@ -953,64 +967,95 @@ a:hover {
   position: absolute;
   inset: 0 0 auto;
   height: 3px;
-  background: linear-gradient(90deg, var(--accent), #7dd3fc);
+  background: linear-gradient(90deg, var(--answer-accent), var(--answer-accent-2));
 }
 
-.answer-card-head {
+.answer-card-hero {
   display: flex;
   align-items: center;
-  gap: 12px;
-  margin-bottom: 14px;
+  gap: 16px;
+}
+
+.answer-card-art {
+  position: relative;
+  flex: none;
+}
+
+.answer-card-image {
+  display: block;
+  width: 92px;
+  aspect-ratio: 1;
+  border-radius: 14px;
+  object-fit: cover;
+  background: var(--surface-2);
+  box-shadow: 0 10px 22px rgba(15, 23, 42, 0.16);
 }
 
 .answer-card-badge {
-  font-size: 1.8rem;
+  position: absolute;
+  right: -7px;
+  bottom: -7px;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: var(--surface);
+  box-shadow: 0 6px 14px rgba(15, 23, 42, 0.18);
+  font-size: 1.05rem;
   line-height: 1;
 }
 
+.answer-card-heading {
+  min-width: 0;
+}
+
 .answer-card-kicker {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   margin: 0;
-  color: var(--muted);
-  font-size: 0.72rem;
-  font-weight: 600;
+  color: var(--answer-ink);
+  font-size: 0.7rem;
+  font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
 
+.answer-card-kicker::before {
+  content: "";
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--answer-accent);
+}
+
 .answer-card-title {
-  margin: 2px 0 0;
-  font-size: 1.2rem;
+  margin: 4px 0 0;
+  font-size: 1.5rem;
   font-weight: 650;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
 }
 
 .answer-card-meta {
-  margin: 3px 0 0;
+  margin: 5px 0 0;
   color: var(--muted);
   font-size: 0.85rem;
 }
 
 .answer-card-body {
-  display: flex;
-  align-items: flex-start;
-  gap: 16px;
-}
-
-.answer-card-image {
-  width: 96px;
-  border-radius: 10px;
-  flex: 0 0 auto;
-  aspect-ratio: 1;
-  object-fit: cover;
-  background: var(--surface-2);
-}
-
-.answer-card-body .answer-facts {
-  flex: 1;
-  min-width: 0;
+  margin-top: 16px;
 }
 
 .answer-card-body .attr-container {
   margin-top: 0;
+}
+
+.answer-card .guess-attr {
+  padding: 11px 8px;
 }
 
 /* Hints and errors */
@@ -1479,6 +1524,17 @@ html[data-theme="dark"] .guess-error {
   .sidebar {
     position: static;
   }
+
+  .site-header {
+    flex-wrap: wrap;
+    align-items: flex-start;
+  }
+
+  .header-actions {
+    width: 100%;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+  }
 }
 
 @media (max-width: 560px) {
@@ -1555,14 +1611,21 @@ html[data-theme="dark"] .guess-error {
     width: 100%;
   }
 
-  .answer-card-body {
-    flex-direction: column;
-    align-items: stretch;
+  .site-header {
+    gap: 14px;
+  }
+
+  .answer-card-hero {
+    align-items: flex-start;
+    gap: 14px;
   }
 
   .answer-card-image {
-    width: 120px;
-    margin: 0 auto;
+    width: 76px;
+  }
+
+  .answer-card-title {
+    font-size: 1.3rem;
   }
 }
 
