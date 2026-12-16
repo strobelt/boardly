@@ -637,12 +637,12 @@
   (let [match? (= arrow "✅")
         up? (= arrow "⬆️")
         path (cond
-               match? "M2.2 6.3 4.9 9 9.8 3.2"
-               up? "M6 9.8V2.2M2.7 5.5 6 2.2l3.3 3.3"
-               :else "M6 2.2v7.6M2.7 6.5 6 9.8l3.3-3.3")]
+               match? "M2.4 6.2 4.9 9 9.6 3"
+               up? "M6 9V3M3.2 5.8 6 3l2.8 2.8"
+               :else "M6 3v6M3.2 6.2 6 9l2.8-2.8")]
     [:span {:class (str "attr-icon" (when match? " attr-icon--match"))
             :aria-hidden "true"}
-     [:svg {:viewBox "0 0 12 12" :width "11" :height "11"
+     [:svg {:viewBox "0 0 12 12" :width "12" :height "12"
             :fill "none" :stroke "currentColor"
             :stroke-width "2.1" :stroke-linecap "round"
             :stroke-linejoin "round"}
