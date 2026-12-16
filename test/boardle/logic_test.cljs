@@ -148,6 +148,30 @@
   (is (= "2025-12-31" (logic/previous-date "2026-01-01")))
   (is (= "2026-02-28" (logic/previous-date "2026-03-01"))))
 
+(deftest kept-daily-puzzles-survive-midnight
+  (let [state {:puzzle-date "2026-12-14" :today "2026-12-15"
+               :mode :daily :custom? false :archive-date nil}]
+    (testing "a started puzzle keeps playing after the date rolls over"
+      (is (logic/carried-over-daily? state))
+      (is (logic/keep-started-daily? (assoc state :guesses [{:id "a"}])))
+      (is (logic/keep-started-daily? (assoc state :endgame :won)))
+      (is (logic/keep-started-daily? (assoc state :hint {:key :minplayers})))
+      (is (logic/keep-started-daily? (assoc state :gave-up? true))))
+    (testing "a puzzle that was never started rolls over normally"
+      (is (not (logic/keep-started-daily? (assoc state :guesses [])))))
+    (testing "only the active, current daily can be carried over"
+      (is (not (logic/keep-started-daily?
+                (assoc state :guesses [{:id "a"}] :today "2026-12-14"))))
+      (is (not (logic/keep-started-daily?
+                (assoc state :guesses [{:id "a"}] :mode :free))))
+      (is (not (logic/keep-started-daily?
+                (assoc state :guesses [{:id "a"}] :custom? true))))
+      (is (not (logic/keep-started-daily?
+                (assoc state :guesses [{:id "a"}] :archive-date "2026-12-01")))))
+    (testing "a later puzzle date is not treated as carried over"
+      (is (not (logic/carried-over-daily?
+                (assoc state :puzzle-date "2026-12-16")))))))
+
 (deftest hints-avoid-known-facts
   (let [game {:id "a" :yearpublished "2020" :minplayers "2" :maxplayers "4"
               :playingtime "60" :mechanics ["Deck Building" "Drafting"]}

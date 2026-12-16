@@ -29,6 +29,7 @@
 (def image-open? (atom false))
 
 (def daily-date (atom (logic/brt-date)))
+(def today-date (atom @daily-date))
 (def daily-storage-key "boardle-daily")
 (def stats-storage-key "boardle-stats")
 (def max-guesses logic/max-guesses)
@@ -164,10 +165,28 @@
       (clear-daily-state!)
       (reset-game! (daily-game-for @daily-date)))))
 
+(defn carried-over-daily? []
+  (logic/carried-over-daily? {:puzzle-date @daily-date
+                              :today @today-date
+                              :mode @mode
+                              :custom? @custom-game?
+                              :archive-date @archive-date}))
+
 (defn refresh-daily! []
   (when (= @data-state :ready)
     (let [today (logic/brt-date)]
-      (when (not= today @daily-date)
+      (reset! today-date today)
+      (when (and (not= today @daily-date)
+                 (not (logic/keep-started-daily?
+                       {:puzzle-date @daily-date
+                        :today today
+                        :mode @mode
+                        :custom? @custom-game?
+                        :archive-date @archive-date
+                        :guesses @guesses
+                        :endgame @endgame-state
+                        :hint @hint
+                        :gave-up? @gave-up?})))
         (reset! daily-date today)
         (when (and (= @mode :daily) (not @custom-game?) (nil? @archive-date))
           (restore-daily!))))))
@@ -273,8 +292,13 @@
   (reset! archive-date nil)
   (reset! archive-open? false)
   (reset! mode :daily)
+  (reset! daily-date (logic/brt-date))
   (safe-set-item! "boardle-mode" "daily")
   (sync-url!)
+  (restore-daily!))
+
+(defn play-today! []
+  (reset! daily-date (logic/brt-date))
   (restore-daily!))
 
 ;; ---------------------------------------------------------------------------
@@ -305,6 +329,7 @@
                (reset! games (aget results 0))
                (reset! daily-schedule (or (aget results 1) {}))
                (reset! daily-date (logic/brt-date))
+               (reset! today-date @daily-date)
                (reset! data-state :ready)
                (initialize-game!)))
       (.catch (fn [error]
@@ -843,7 +868,10 @@
    [stats-grid]
    [:h3 {:class "stats-heading"} "Guess distribution"]
    [distribution]
-   [:p {:class "stats-countdown"} [countdown-label]]
+   [:p {:class "stats-countdown"}
+    (if (carried-over-daily?)
+      "A new daily puzzle is ready."
+      [countdown-label])]
    [:button {:type "button" :class "link-button"
              :on-click (fn []
                          (when (js/confirm "Reset your stats? This cannot be undone.")
@@ -982,6 +1010,11 @@
       [:button {:type "button" :class "primary-button"
                 :on-click play-again!}
        "Play again"]
+      (carried-over-daily?)
+      [:div {:class "result-actions"}
+       [:button {:type "button" :class "primary-button"
+                 :on-click play-today!}
+        "Play today's puzzle"]]
       :else
       [:p {:class "endgame-note"}
        "Next daily puzzle in " [countdown-value]])
@@ -1014,6 +1047,11 @@
         [answer-facts]]
        [rich-reveal game]
        [result-actions]
+       (when (carried-over-daily?)
+         [:div {:class "answer-card-replay"}
+          [:button {:type "button" :class "primary-button"
+                    :on-click play-today!}
+           "Play today's puzzle"]])
        (when (= @mode :free)
          [:div {:class "answer-card-replay"}
           [:button {:type "button" :class "primary-button"
@@ -1160,21 +1198,24 @@
                :on-change (fn [e] (check-guess (-> e .-value)))}]])
 
 (defn ready-page []
-  [:div {:class "layout"}
-   [:main {:class "main"}
-    [:div {:class "mode-bar"}
-     [mode-switch]
-     [:span {:class "mode-hint"}
-      (cond
-        @custom-game? "Custom challenge"
-        @archive-date [:span (str "Archive · " (format-date @archive-date))]
-        (= @mode :daily) [:span (str "Daily challenge · " (format-date @daily-date) " · ") [countdown-label]]
-        :else "Random game · play as many as you like")]]
-    [search-panel]
-    [answer-card]
-    [:div {:class "guesses"}
-     (map render-guess (visible-guesses))]]
-   [sidebar]])
+  (let [carried? (carried-over-daily?)]
+    [:div {:class "layout"}
+     [:main {:class "main"}
+      [:div {:class "mode-bar"}
+       [mode-switch]
+       [:span {:class "mode-hint"}
+        (cond
+          @custom-game? "Custom challenge"
+          @archive-date [:span (str "Archive · " (format-date @archive-date))]
+          (= @mode :daily) [:span (str "Daily challenge · " (format-date @daily-date)
+                                      (if carried? " · new puzzle ready" " · "))
+                            (when-not carried? [countdown-label])]
+          :else "Random game · play as many as you like")]]
+      [search-panel]
+      [answer-card]
+      [:div {:class "guesses"}
+       (map render-guess (visible-guesses))]]
+     [sidebar]]))
 
 (defn loading-page []
   [:div {:class "layout"}

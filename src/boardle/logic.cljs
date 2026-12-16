@@ -69,6 +69,25 @@
       (or game
           (nth pool (mod (date-hash (str "boardle:" date)) (count pool)))))))
 
+;; The daily puzzle should not be swapped out from under a player when the BRT
+;; date changes at midnight. A puzzle that is already underway (or finished)
+;; stays on screen until the player starts the new daily themselves.
+(defn carried-over-daily?
+  [{:keys [puzzle-date today mode custom? archive-date]}]
+  (boolean
+   (and (= mode :daily)
+        (not custom?)
+        (nil? archive-date)
+        puzzle-date
+        today
+        (neg? (compare puzzle-date today)))))
+
+(defn keep-started-daily?
+  [{:keys [guesses endgame hint gave-up?] :as state}]
+  (boolean
+   (and (carried-over-daily? state)
+        (or (seq guesses) endgame hint gave-up?))))
+
 (defn attribute-feedback [attribute value baseline]
   (let [v (int value)
         b (int baseline)
