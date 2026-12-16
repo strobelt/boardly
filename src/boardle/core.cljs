@@ -254,6 +254,15 @@
   (reset! mode :daily)
   (reset-game! (daily-game-for date)))
 
+(defn play-again! []
+  (let [pool (active-games)
+        others (vec (remove #(= (:id %) (:id @chosen-game)) pool))
+        next-game (rand-nth (if (seq others) others pool))]
+    (reset! custom-game? false)
+    (reset! archive-date nil)
+    (sync-url!)
+    (reset-game! next-game)))
+
 (defn open-archive! [date]
   (start-archive! date)
   (reset! archive-open? false)
@@ -971,9 +980,7 @@
         "Browse archive"]]
       (= @mode :free)
       [:button {:type "button" :class "primary-button"
-                :on-click (fn []
-                            (reset! custom-game? false)
-                            (reset-game! (rand-nth (active-games))))}
+                :on-click play-again!}
        "Play again"]
       :else
       [:p {:class "endgame-note"}
@@ -1006,7 +1013,12 @@
        [:div {:class "answer-card-body"}
         [answer-facts]]
        [rich-reveal game]
-       [result-actions]])))
+       [result-actions]
+       (when (= @mode :free)
+         [:div {:class "answer-card-replay"}
+          [:button {:type "button" :class "primary-button"
+                    :on-click play-again!}
+           "Play again"]])])))
 
 ;; ---------------------------------------------------------------------------
 ;; Navigation and onboarding
@@ -1198,7 +1210,7 @@
     [:div {:class "header-actions"}
      (when (and (= @mode :free) (= @data-state :ready) (not @custom-game?))
        [:button {:type "button" :class "ghost-button"
-                 :on-click (fn [] (reset-game! (rand-nth (active-games))))}
+                 :on-click play-again!}
         "New game"])
      (when (and (not @endgame-state) @chosen-game (pos? (count @guesses)))
        [:button {:type "button" :class "ghost-button" :on-click give-up!}

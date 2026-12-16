@@ -1087,6 +1087,16 @@ html[data-theme="dark"] .answer-card--lost {
   padding: 11px 8px;
 }
 
+.answer-card-replay {
+  display: flex;
+  justify-content: center;
+  margin-top: 16px;
+}
+
+.answer-card-replay .primary-button {
+  margin-top: 0;
+}
+
 /* Hints and errors */
 
 .hint-action {
