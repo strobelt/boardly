@@ -33,6 +33,9 @@ const snapshotPath = resolve(outDir, "top500-games.json");
 const outJson = resolve(outDir, "top500-difficulty.json");
 const outMarkdown = resolve(outDir, "top500-difficulty.md");
 const outCsv = resolve(outDir, "top500-difficulty.csv");
+const outSweepJson = resolve(outDir, "pool-size-sweep.json");
+const outSweepMarkdown = resolve(outDir, "pool-size-sweep.md");
+const outSweepCsv = resolve(outDir, "pool-size-sweep.csv");
 
 const MAX_GUESSES = 5;
 const TRIALS = 200_000;
@@ -921,7 +924,232 @@ function renderCsv(report) {
   return rows.join("\n");
 }
 
+function parseSizesArg(argv) {
+  for (let index = 0; index < argv.length; index++) {
+    const argument = argv[index];
+    if (argument === "--sizes") {
+      return parseSizes(argv[index + 1]);
+    }
+    if (argument.startsWith("--sizes=")) {
+      return parseSizes(argument.slice("--sizes=".length));
+    }
+  }
+  return null;
+}
+
+function parseSizes(raw) {
+  if (!raw) {
+    throw new Error("--sizes needs a comma-separated list, e.g. 100,200,500");
+  }
+
+  const sizes = raw.split(",").map((value) => Number(value.trim()));
+  if (
+    sizes.some(
+      (size) =>
+        !Number.isInteger(size) || size < 1 || size > SNAPSHOT_SIZE
+    )
+  ) {
+    throw new Error(`Sizes must be integers from 1 to ${SNAPSHOT_SIZE}`);
+  }
+
+  return [...new Set(sizes)].sort((a, b) => a - b);
+}
+
+function renderSweepMarkdown(report) {
+  const lines = [];
+  lines.push("# Boardle pool-size sweep");
+  lines.push("");
+  lines.push(
+    `Generated ${report.generatedAt} from nested prefixes of the ${report.snapshot.date} BGG Top 500 snapshot. Each pool contains ranks 1..N, so the rows are directly comparable. N=100 is the snapshot's Top 100, not the shipped \`games.edn\`; the shipped control is 31.5% year-only.`
+  );
+  lines.push("");
+  lines.push(
+    `The random-consistent models play ${report.trials.toLocaleString(
+      "en-US"
+    )} games per row (seed ${report.seed}); the greedy benchmark plays every target once.`
+  );
+  lines.push("");
+  lines.push("## Main results");
+  lines.push("");
+  lines.push(
+    "| Pool | Year-only solved | Year-only avg | Rank-only solved | Year + rank solved | All numeric solved | All feedback solved | All feedback avg | All feedback guess 2 | All feedback unique after 1 |"
+  );
+  lines.push(
+    "| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |"
+  );
+
+  for (const pool of report.pools) {
+    const year = findRow(pool, "year-only");
+    const rank = findRow(pool, "rank-only");
+    const yearRank = findRow(pool, "year-rank");
+    const numeric = findRow(pool, "all-numeric");
+    const all = findRow(pool, "all");
+    const unique = all.random.candidates[0];
+    lines.push(
+      `| ${pool.gameCount} | ${pct(year.random.successRate)} | ${average(
+        year.random.expectedGuessesWhenSolved
+      )} | ${pct(rank.random.successRate)} | ${pct(
+        yearRank.random.successRate
+      )} | ${pct(numeric.random.successRate)} | ${pct(
+        all.random.successRate
+      )} | ${average(all.random.expectedGuessesWhenSolved)} | ${pct(
+        all.random.percentages[2]
+      )} | ${unique ? pct(unique.uniqueRate) : "—"} |`
+    );
+  }
+
+  lines.push("");
+  lines.push("## Greedy benchmark");
+  lines.push("");
+  lines.push(
+    "The greedy benchmark is a heuristic, not a proven optimal strategy."
+  );
+  lines.push("");
+  lines.push(
+    "| Pool | Year-only random | Year-only greedy | All-feedback random | All-feedback greedy |"
+  );
+  lines.push("| ---: | ---: | ---: | ---: | ---: |");
+  for (const pool of report.pools) {
+    const year = findRow(pool, "year-only");
+    const all = findRow(pool, "all");
+    lines.push(
+      `| ${pool.gameCount} | ${pct(year.random.successRate)} | ${pct(
+        year.greedy.successRate
+      )} | ${pct(all.random.successRate)} | ${pct(
+        all.greedy.successRate
+      )} |`
+    );
+  }
+
+  lines.push("");
+  lines.push("## Reading the sweep");
+  lines.push("");
+  lines.push(
+    "- **Year-only difficulty is driven by pool size.** The current UI has no way to use the extra feedback, so a larger pool mostly adds more games per year. The win rate falls as N grows while the average winning game stays near four guesses."
+  );
+  lines.push(
+    "- **All-feedback filtering is size-insensitive on win rate.** It stays at 100% because the filter always leaves the answer in a small list. The cost of a larger pool shows up as one extra guess on average, not as losses."
+  );
+  lines.push(
+    "- **Pool size is a difficulty knob for the current UI; auto-filtering is not.** If you want a middle difficulty, choose a pool size between 100 and 500 (year-only) rather than enabling an all-feedback filter."
+  );
+  lines.push("");
+  lines.push("## Caveats");
+  lines.push("");
+  lines.push(
+    '- The pools are nested prefixes of the 2026-12-15 snapshot. A real "Top 200" may be selected by a different rule (for example, a rating or popularity floor), which would change the year mix and the win rate.'
+  );
+  lines.push(
+    "- The random-consistent model is a lower bound; the greedy benchmark is a heuristic. Real players fall between them."
+  );
+  lines.push(
+    "- The results are pool averages. Individual daily puzzles vary."
+  );
+  lines.push("");
+  return lines.join("\n");
+}
+
+function renderSweepCsv(report) {
+  const header = [
+    "pool_size",
+    "year_only_solved_pct",
+    "year_only_avg_guesses",
+    "year_only_greedy_solved_pct",
+    "rank_only_solved_pct",
+    "year_rank_solved_pct",
+    "all_numeric_solved_pct",
+    "all_feedback_solved_pct",
+    "all_feedback_avg_guesses",
+    "all_feedback_guess_2_pct",
+    "all_feedback_unique_after_1_pct",
+    "all_feedback_greedy_solved_pct",
+    "all_feedback_greedy_avg_guesses",
+  ];
+
+  const rows = [header.join(",")];
+  for (const pool of report.pools) {
+    const year = findRow(pool, "year-only");
+    const rank = findRow(pool, "rank-only");
+    const yearRank = findRow(pool, "year-rank");
+    const numeric = findRow(pool, "all-numeric");
+    const all = findRow(pool, "all");
+    const unique = all.random.candidates[0];
+    const values = [
+      pool.gameCount,
+      year.random.successRate,
+      year.random.expectedGuessesWhenSolved ?? "",
+      year.greedy.successRate,
+      rank.random.successRate,
+      yearRank.random.successRate,
+      numeric.random.successRate,
+      all.random.successRate,
+      all.random.expectedGuessesWhenSolved ?? "",
+      all.random.percentages[2],
+      unique ? unique.uniqueRate : "",
+      all.greedy.successRate,
+      all.greedy.expectedGuessesWhenSolved ?? "",
+    ];
+    rows.push(values.map(csvEscape).join(","));
+  }
+
+  return rows.join("\n");
+}
+
+async function runSweep(sizes) {
+  const snapshot = await loadSnapshot();
+  const pools = [];
+
+  for (const size of sizes) {
+    console.log(`Simulating Top ${size}...`);
+    const games = snapshot.games
+      .slice(0, size)
+      .map((game) => ({ ...game, mechanics: [...game.mechanics] }));
+    validatePool(games, size, `Top ${size}`);
+    pools.push(runPool(games, `top${size}`, `Top ${size}`));
+  }
+
+  const report = {
+    generatedAt: new Date().toISOString(),
+    snapshot: {
+      date: snapshot.snapshot,
+      source: snapshot.source,
+      note: snapshot.note,
+    },
+    maxGuesses: MAX_GUESSES,
+    trials: TRIALS,
+    seed: SEED,
+    model:
+      "Nested Top N prefixes of the 2026-12-15 snapshot. Uniform random first guess, then uniform random guesses among unguessed games consistent with the selected feedback. The greedy benchmark uses a sum-of-squared-bucket information heuristic.",
+    pools,
+  };
+
+  await mkdir(outDir, { recursive: true });
+  await writeFile(outSweepJson, `${JSON.stringify(report, null, 2)}\n`);
+  await writeFile(outSweepMarkdown, `${renderSweepMarkdown(report)}\n`);
+  await writeFile(outSweepCsv, `${renderSweepCsv(report)}\n`);
+
+  console.log("");
+  console.log(`Wrote ${outSweepJson}`);
+  console.log(`Wrote ${outSweepMarkdown}`);
+  console.log(`Wrote ${outSweepCsv}`);
+  console.log("");
+  console.log("Summary:");
+  for (const pool of report.pools) {
+    const year = findRow(pool, "year-only");
+    const all = findRow(pool, "all");
+    console.log(
+      `  Top ${pool.gameCount}: year-only solved=${year.random.successRate}% avg=${year.random.expectedGuessesWhenSolved}; all-feedback solved=${all.random.successRate}% avg=${all.random.expectedGuessesWhenSolved}`
+    );
+  }
+}
+
 async function main() {
+  const sizes = parseSizesArg(process.argv.slice(2));
+  if (sizes) {
+    await runSweep(sizes);
+    return;
+  }
+
   console.log("Loading shipped Top 100...");
   const shipped = await loadShippedTop100();
   console.log("Loading Top 500 snapshot...");

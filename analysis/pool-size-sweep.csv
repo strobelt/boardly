@@ -1,0 +1,6 @@
+pool_size,year_only_solved_pct,year_only_avg_guesses,year_only_greedy_solved_pct,rank_only_solved_pct,year_rank_solved_pct,all_numeric_solved_pct,all_feedback_solved_pct,all_feedback_avg_guesses,all_feedback_guess_2_pct,all_feedback_unique_after_1_pct,all_feedback_greedy_solved_pct,all_feedback_greedy_avg_guesses
+100,31.52,3.914,42,71.6,97.63,99.99,100,2.112,86.86,80.14,100,1.99
+200,17.43,3.983,22,52.19,90.07,99.84,100,2.225,76.98,66.45,100,2.015
+300,11.93,4.005,15.67,40.5,80.96,99.56,100,2.345,66.39,54.24,100,2.047
+400,9.23,4.009,11.5,33.35,72.78,99.07,100,2.438,58.65,45.82,100,2.045
+500,7.48,4.012,9.6,28.24,65.85,98.46,100,2.505,53.37,40.24,100,2.056

@@ -14,6 +14,7 @@
     "analyze:distribution": "node scripts/analyze-guess-distribution.mjs",
     "analyze:info-sets": "node scripts/analyze-info-sets.mjs",
     "analyze:top500": "node scripts/analyze-top500.mjs",
+    "analyze:pool-sizes": "node scripts/analyze-top500.mjs --sizes 100,200,300,400,500",
     "deploy": "npm run build && wrangler deploy",
     "preview": "npm run build && wrangler dev"
   },

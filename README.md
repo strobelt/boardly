@@ -188,6 +188,16 @@ baseline is read from `public/data/games.edn`. The headline: year-only filtering
 drops from 31.5% to 7.5% success within five guesses, while filtering by all
 feedback raises both pools to 100% and makes the Top 500 average 2.5 guesses.
 
+To compare other pool sizes, run `npm run analyze:pool-sizes` (100, 200, 300,
+400, 500) or pass a custom list:
+
+```
+node scripts/analyze-top500.mjs --sizes 100,200,500
+```
+
+That writes `analysis/pool-size-sweep.json`, `.md`, and `.csv`. The pools are
+nested prefixes of the same snapshot, so the rows are directly comparable.
+
 ## Continuous integration
 
 `.github/workflows/ci.yml` runs on every push and pull request:

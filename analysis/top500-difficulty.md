@@ -1,6 +1,6 @@
 # Top 500 difficulty analysis
 
-Generated 2026-12-16T01:44:49.055Z from the shipped Top 100 (`public/data/games.edn`) and the 2026-12-15 BGG Top 500 snapshot (`analysis/top500-games.json`).
+Generated 2026-12-16T01:51:06.246Z from the shipped Top 100 (`public/data/games.edn`) and the 2026-12-15 BGG Top 500 snapshot (`analysis/top500-games.json`).
 
 The random-consistent models play 200,000 games each (seed 1592594996). The player makes a uniformly random first guess, then guesses uniformly at random among unguessed games that are still consistent with the feedback. The greedy benchmark plays every target once and is a heuristic, not a proven optimal strategy.
 
