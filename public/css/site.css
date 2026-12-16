@@ -596,8 +596,7 @@ a:hover {
   background: var(--match);
 }
 
-.guess-attr.attr-match .attr-label,
-.guess-attr.attr-match .attr-hint {
+.guess-attr.attr-match .attr-label {
   color: var(--match-text);
   opacity: 0.78;
 }
@@ -623,11 +622,36 @@ a:hover {
 }
 
 .attr-hint {
-  margin-top: 2px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  margin-top: 5px;
   color: var(--muted);
-  font-size: 0.8rem;
-  font-weight: 600;
-  line-height: 1.2;
+  font-size: 0.7rem;
+  font-weight: 650;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+.attr-icon {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--accent-contrast);
+}
+
+.attr-icon svg {
+  display: block;
+}
+
+.attr-icon--match {
+  background: var(--match-text);
+  color: var(--surface);
 }
 
 /* Mechanics */
