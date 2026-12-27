@@ -1,11 +1,21 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "boardle",
+  "main": "worker/index.mjs",
   "compatibility_date": "2026-12-08",
   "observability": {
     "enabled": true
   },
   "assets": {
-    "directory": "./public"
-  }
+    "directory": "./public",
+    "run_worker_first": ["/api/*"]
+  },
+  "d1_databases": [
+    {
+      "binding": "ANALYTICS_DB",
+      "database_name": "boardle-analytics",
+      "database_id": "a3f8154f-f288-453b-a0ab-5bfa3ce1cb73",
+      "migrations_dir": "migrations"
+    }
+  ]
 }

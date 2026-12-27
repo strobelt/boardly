@@ -4,7 +4,8 @@
             [cljs.reader :as reader]
             [clojure.string :as str]
             ["react-select/creatable" :default Select]
-            [boardle.logic :as logic]))
+            [boardle.logic :as logic]
+            [boardle.analytics :as analytics]))
 
 ;; ---------------------------------------------------------------------------
 ;; State
@@ -105,6 +106,79 @@
     (if (seq active) active @games)))
 
 (def chosen-game (atom nil))
+(def analytics-round (atom nil))
+
+(defn analytics-mode []
+  (cond
+    @archive-date "archive"
+    @custom-game? "challenge"
+    (= @mode :free) "free"
+    :else "daily"))
+
+(defn analytics-puzzle-date []
+  (cond
+    @archive-date @archive-date
+    (and (= @mode :daily) (not @custom-game?) (nil? @archive-date)) @daily-date
+    :else nil))
+
+(defn analytics-context []
+  (let [round @analytics-round]
+    {:round_id (:round-id round)
+     :mode (or (:mode round) (analytics-mode))
+     :puzzle_date (if round (:puzzle-date round) (analytics-puzzle-date))}))
+
+(defn begin-analytics-round!
+  ([]
+   (begin-analytics-round! {}))
+  ([{:keys [resumed? existing-round-id existing-started-at ended? hint-count]}]
+   (let [now (analytics/now-ms)
+         mode (analytics-mode)
+         puzzle-date (analytics-puzzle-date)
+         round-id (or existing-round-id (analytics/new-id))
+         started-at (or existing-started-at now)
+         round {:round-id round-id
+                :started-at started-at
+                :last-activity-at now
+                :mode mode
+                :puzzle-date puzzle-date
+                :ended? (boolean ended?)}]
+     (reset! analytics-round round)
+     (when-not ended?
+       (analytics/track! :round_start
+                         {:round_id round-id
+                          :mode mode
+                          :puzzle_date puzzle-date
+                          :resumed (boolean resumed?)}))
+     round)))
+
+(defn finish-analytics-round! [outcome]
+  (when-let [{:keys [round-id started-at mode puzzle-date ended?]} @analytics-round]
+    (when-not ended?
+      (let [now (analytics/now-ms)]
+        (swap! analytics-round assoc :ended? true :last-activity-at now)
+        (analytics/track! :round_end
+                          {:round_id round-id
+                           :mode mode
+                           :puzzle_date puzzle-date
+                           :outcome outcome
+                           :guesses (count @guesses)
+                           :hints (if @hint 1 0)
+                           :duration_ms (max 0 (- now started-at))
+                           :answer_game_id (:id @chosen-game)})
+        (analytics/flush! false)))))
+
+(defn track-guess! [guess correct?]
+  (when-let [{:keys [round-id last-activity-at mode puzzle-date]} @analytics-round]
+    (let [now (analytics/now-ms)]
+      (analytics/track! :guess_submitted
+                        {:round_id round-id
+                         :mode mode
+                         :puzzle_date puzzle-date
+                         :guess_number (count @guesses)
+                         :guess_game_id (:id guess)
+                         :is_correct correct?
+                         :elapsed_ms (max 0 (- now (or last-activity-at now)))})
+      (swap! analytics-round assoc :last-activity-at now))))
 
 (defn reset-game! [game]
   (reset! chosen-game game)
@@ -118,7 +192,8 @@
   (reset! share-status nil)
   (reset! image-open? false)
   (reset! result-image-url nil)
-  (reset! expanded-themes #{}))
+  (reset! expanded-themes #{})
+  (begin-analytics-round!))
 
 ;; ---------------------------------------------------------------------------
 ;; Daily state
@@ -138,14 +213,17 @@
                              :guesses (mapv :id @guesses)
                              :state @endgame-state
                              :hint @hint
-                             :gave-up? @gave-up?}))))
+                             :gave-up? @gave-up?
+                             :round-id (:round-id @analytics-round)
+                             :round-started-at (:started-at @analytics-round)}))))
 
 (defn clear-daily-state! []
   (safe-remove-item! daily-storage-key))
 
 (defn restore-daily! []
   (if-let [{:keys [state game-id] stored-hint :hint stored-gave-up :gave-up?
-            stored-guesses :guesses}
+            stored-guesses :guesses stored-round-id :round-id
+            stored-round-started :round-started-at}
            (read-daily-state)]
     (do
       (reset! chosen-game
@@ -161,6 +239,11 @@
       (reset! hint stored-hint)
       (reset! gave-up? (boolean stored-gave-up))
       (reset! modal-open? false)
+      (begin-analytics-round! {:resumed? (nil? state)
+                               :existing-round-id stored-round-id
+                               :existing-started-at stored-round-started
+                               :ended? (some? state)
+                               :hint-count (if stored-hint 1 0)})
       (when state
         (record-daily-result! state (count @guesses))))
     (do
@@ -440,15 +523,19 @@
           (reset! guess-error nil)
           (blur-active-element!)
           (swap! guesses conj (assoc guess ::guess-key (random-uuid)))
-          (if (= guess @chosen-game)
-            (do
-              (reset! endgame-state :won)
-              (reset! modal-open? true)
-              (record-daily-result! :won (count @guesses)))
-            (when (>= (count @guesses) max-guesses)
-              (reset! endgame-state :lost)
-              (reset! modal-open? true)
-              (record-daily-result! :lost (count @guesses))))
+          (let [correct? (= guess @chosen-game)]
+            (track-guess! guess correct?)
+            (if correct?
+              (do
+                (reset! endgame-state :won)
+                (reset! modal-open? true)
+                (record-daily-result! :won (count @guesses))
+                (finish-analytics-round! "won"))
+              (when (>= (count @guesses) max-guesses)
+                (reset! endgame-state :lost)
+                (reset! modal-open? true)
+                (record-daily-result! :lost (count @guesses))
+                (finish-analytics-round! "lost"))))
           (scroll-to-latest-feedback!)
           (write-daily-state!)))
       (reset! guess-error "That game is not in the list."))))
@@ -460,6 +547,7 @@
     (reset! endgame-state :lost)
     (reset! modal-open? true)
     (record-daily-result! :lost (count @guesses))
+    (finish-analytics-round! "gave_up")
     (write-daily-state!)))
 
 (defn use-hint! []
@@ -490,18 +578,28 @@
     (catch :default _
       (on-failure))))
 
-(defn copy-text! [text]
-  (let [on-success (fn []
-                     (reset! share-status "Copied!")
-                     (js/setTimeout #(reset! share-status nil) 2000))
-        on-failure (fn []
-                     (reset! share-status "Copy failed")
-                     (js/setTimeout #(reset! share-status nil) 2000))]
-    (if-let [clipboard (.-clipboard js/navigator)]
-      (-> (.writeText clipboard text)
-          (.then (fn [_] (on-success)))
-          (.catch (fn [_] (fallback-copy! text on-success on-failure))))
-      (fallback-copy! text on-success on-failure))))
+(defn track-share! [action-type success?]
+  (analytics/track! :share_action
+                    (merge (analytics-context)
+                           {:action_type action-type
+                            :success success?})))
+
+(defn copy-text!
+  ([text] (copy-text! text "copy_result"))
+  ([text action-type]
+   (let [on-success (fn []
+                      (track-share! action-type true)
+                      (reset! share-status "Copied!")
+                      (js/setTimeout #(reset! share-status nil) 2000))
+         on-failure (fn []
+                      (track-share! action-type false)
+                      (reset! share-status "Copy failed")
+                      (js/setTimeout #(reset! share-status nil) 2000))]
+     (if-let [clipboard (.-clipboard js/navigator)]
+       (-> (.writeText clipboard text)
+           (.then (fn [_] (on-success)))
+           (.catch (fn [_] (fallback-copy! text on-success on-failure))))
+       (fallback-copy! text on-success on-failure)))))
 
 (defn share-play-url []
   (cond
@@ -527,9 +625,14 @@
     (if (and (.-share js/navigator) (not (windows-platform?)))
       (try
         (-> (.share js/navigator #js {:title "Boardle" :text text})
-            (.catch (fn [_] (copy-text! text))))
-        (catch :default _ (copy-text! text)))
-      (copy-text! text))))
+            (.then (fn [_] (track-share! "share_native" true)))
+            (.catch (fn [_]
+                      (track-share! "share_native" false)
+                      (copy-text! text "copy_result"))))
+        (catch :default _
+          (track-share! "share_native" false)
+          (copy-text! text "copy_result")))
+      (copy-text! text "copy_result"))))
 
 ;; ---------------------------------------------------------------------------
 ;; Shareable result image
@@ -685,7 +788,8 @@
 (defn open-result-image! []
   (reset! result-image-url (.toDataURL (render-result-canvas) "image/png"))
   (reset! share-status nil)
-  (reset! image-open? true))
+  (reset! image-open? true)
+  (track-share! "open_image" true))
 
 (defn save-result-image! []
   (when @result-image-url
@@ -695,6 +799,7 @@
       (.appendChild (.-body js/document) link)
       (.click link)
       (.remove link)
+      (track-share! "save_image" true)
       (reset! share-status "Image saved!")
       (js/setTimeout #(reset! share-status nil) 2500))))
 
@@ -944,7 +1049,7 @@
    [:button {:type "button" :class "ghost-button" :on-click open-result-image!}
     "Share image"]
    [:button {:type "button" :class "ghost-button"
-             :on-click #(copy-text! (challenge-url @chosen-game))}
+             :on-click #(copy-text! (challenge-url @chosen-game) "copy_challenge")}
     "Copy challenge link"]
    (when @share-status
      [:span {:class "share-status" :role "status"} @share-status])])
@@ -1422,7 +1527,27 @@
         (reset! image-open? false)
         (when @howto-open? (close-howto!))))))
 
+(defn initial-entry-source []
+  (cond
+    (url-param "c") "challenge"
+    (url-param "d") "archive"
+    (url-param "seed") "seed"
+    (= (stored-mode) :free) "free"
+    :else "direct"))
+
+(defn initial-analytics-mode []
+  (cond
+    (url-param "c") "challenge"
+    (url-param "d") "archive"
+    (url-param "seed") "free"
+    (= (stored-mode) :free) "free"
+    :else "daily"))
+
 (defn ^:export init! []
   (apply-theme!)
   (mount-root)
+  (try
+    (analytics/init! {:entry-source (initial-entry-source)
+                      :mode (initial-analytics-mode)})
+    (catch :default _ nil))
   (load-data!))

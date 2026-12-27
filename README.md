@@ -23,6 +23,9 @@ Play it [here](https://boardle.app/).
   games do not affect stats.
 - **Stats** — games played, win rate, streaks, and guess distribution, stored
   locally.
+- **Anonymous analytics** — first-party round-level telemetry stored in
+  Cloudflare D1 (no accounts, IP logging, typed search queries, or third-party
+  trackers).
 - **Custom challenges** — a shareable `?c=<token>` link opens a specific game
   without exposing its BGG id, `?seed=<anything>` opens a repeatable random
   game, and `?d=YYYY-MM-DD` opens a past daily from the archive.
@@ -209,6 +212,77 @@ node scripts/analyze-top500.mjs --sizes 100,200,500
 That writes `analysis/pool-size-sweep.json`, `.md`, and `.csv`. The pools are
 nested prefixes of the same snapshot, so the rows are directly comparable.
 
+## Analytics
+
+Boardle records a small, anonymous, first-party event stream so you can answer
+questions like: how many guesses and wins per player, daily vs. free play, and
+when people play.
+
+### What is collected
+
+A random `player_id` and a `session_id` (rotated after 30 minutes of
+inactivity) live in `localStorage`. Events carry UTC timestamps, a timezone
+name and UTC offset, and—for daily/archive rounds—the BRT puzzle date. No
+search text, IP addresses, user agents, or third-party trackers are stored.
+
+| Event | When | Extra fields |
+| --- | --- | --- |
+| `session_start` | A new browser session begins | `entry_source`, `mode` |
+| `round_start` | A puzzle attempt starts or resumes | `mode`, `puzzle_date`, `resumed` |
+| `guess_submitted` | A non-duplicate guess is accepted | `guess_number`, `guess_game_id`, `is_correct`, `elapsed_ms` |
+| `round_end` | Win, loss, or give up | `outcome`, `guesses`, `hints`, `duration_ms`, `answer_game_id` |
+| `share_action` | Share/copy/image/challenge action | `action_type`, `success` |
+
+`mode` is `daily`, `free`, `archive`, or `challenge`. A round is one puzzle
+attempt; `round_id` links all events for that attempt. The client batches up to
+50 events and flushes on `round_end`, on a 15-second timer, and via
+`navigator.sendBeacon` when the page is hidden or unloaded. All analytics calls
+are fail-open: storage, network, or D1 errors never affect gameplay.
+
+The ingestion endpoint is `POST /api/events` in `worker/index.mjs`. It checks
+same-origin requests, caps body size and batch size, validates every field, and
+writes valid rows to D1 with `env.ANALYTICS_DB`. Invalid events are dropped;
+D1 errors are logged and still return `204` so clients do not retry.
+
+### Schema and setup
+
+The D1 database `boardle-analytics` is bound as `ANALYTICS_DB` in
+`wrangler.jsonc`. The table and its two indexes live in
+`migrations/0001_create_events.sql`.
+
+```bash
+npm run db:migrate:local   # create the local D1 schema for npm run preview
+npm run db:migrate         # apply migrations to the remote D1 database
+```
+
+Deploying the Worker requires the remote migration to have been applied first.
+The Workers Builds pipeline only builds and deploys assets + worker code; run
+`npm run db:migrate` once before deploying (and after adding future migrations).
+
+### Viewing the data
+
+`scripts/analytics-queries.sql` contains ready-made SQL for per-player
+summaries, per-player daily/free splits, win rates and guess distributions,
+local-time activity, per-puzzle difficulty, abandonment, hint impact, share
+actions, and DAU:
+
+```bash
+npx wrangler d1 execute boardle-analytics --remote \
+  --file scripts/analytics-queries.sql
+```
+
+For a one-off query:
+
+```bash
+npx wrangler d1 execute boardle-analytics --remote \
+  --command "SELECT mode, outcome, COUNT(*) FROM events WHERE event_type = 'round_end' GROUP BY mode, outcome"
+```
+
+At current traffic (under 10 DAU) the event-per-row schema uses well under 1%
+of D1 Free's daily write limit and 500 MB database cap. If traffic grows toward
+1,000 DAU, move to round-level rollups or Workers Paid ($5/month) before the
+raw event stream approaches the free-tier write limit.
+
 ## Continuous integration
 
 `.github/workflows/ci.yml` runs on every push and pull request:
@@ -219,8 +293,9 @@ nested prefixes of the same snapshot, so the rows are directly comparable.
 
 ## Deployment
 
-The app is a static Worker (assets only) deployed on Cloudflare Workers, with
-the Wrangler configuration in `wrangler.jsonc`.
+The app is deployed on Cloudflare Workers with static assets served from
+`public/`, the analytics API in `worker/index.mjs`, and D1 configured in
+`wrangler.jsonc`.
 
 - **Git deploys:** connect the repository in Workers Builds and set the build
   command to `npm run build:ci`. Cloudflare's build image has no JDK, so that
@@ -228,3 +303,5 @@ the Wrangler configuration in `wrangler.jsonc`.
   release build.
 - **Manual deploys:** `npm run deploy` builds locally and runs
   `wrangler deploy`.
+- **Database migrations:** run `npm run db:migrate` once before the first deploy
+  that includes analytics and whenever a new migration is added.
