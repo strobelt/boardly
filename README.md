@@ -264,7 +264,7 @@ The Workers Builds pipeline only builds and deploys assets + worker code; run
 `scripts/analytics-queries.sql` contains ready-made SQL for per-player
 summaries, per-player daily/free splits, win rates and guess distributions,
 local-time activity, per-puzzle difficulty, abandonment, hint impact, share
-actions, and DAU. Print all of them as readable tables:
+actions, and DAU by BRT puzzle day. Print all of them as readable tables:
 
 ```bash
 npm run analytics:report

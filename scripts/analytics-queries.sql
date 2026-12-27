@@ -154,12 +154,15 @@ WHERE event_type = 'share_action'
 GROUP BY action_type, success, mode
 ORDER BY action_type, success, mode;
 
--- 10. Daily active players, sessions, and finished rounds (local calendar date).
+-- Daily activity follows Boardle's puzzle day (Brasília time, UTC-3), not each
+-- player's local calendar date, so a player in Asia cannot create a "tomorrow"
+-- row while it is still the same puzzle day in BRT.
+-- 10. Daily active players, sessions, and finished rounds by BRT puzzle day.
 SELECT
-  date(occurred_at, printf('%+d minutes', -COALESCE(tz_offset_min, 0))) AS local_date,
+  date(occurred_at, '-3 hours') AS brt_date,
   COUNT(DISTINCT player_id) AS active_players,
   COUNT(DISTINCT session_id) AS sessions,
   COUNT(DISTINCT CASE WHEN event_type = 'round_end' THEN round_id END) AS finished_rounds
 FROM events
-GROUP BY local_date
-ORDER BY local_date DESC;
+GROUP BY brt_date
+ORDER BY brt_date DESC;
