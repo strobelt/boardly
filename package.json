@@ -9,6 +9,7 @@
     "test:worker": "node --test worker/index.test.mjs",
     "db:migrate": "wrangler d1 migrations apply boardle-analytics --remote",
     "db:migrate:local": "wrangler d1 migrations apply boardle-analytics --local",
+    "analytics:report": "node scripts/analytics-report.mjs",
     "validate-data": "node scripts/validate-data.mjs",
     "refresh-data": "node scripts/fetch-top100.mjs",
     "refresh-mechanics": "node scripts/fetch-mechanics.mjs",

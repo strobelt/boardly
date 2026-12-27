@@ -264,12 +264,16 @@ The Workers Builds pipeline only builds and deploys assets + worker code; run
 `scripts/analytics-queries.sql` contains ready-made SQL for per-player
 summaries, per-player daily/free splits, win rates and guess distributions,
 local-time activity, per-puzzle difficulty, abandonment, hint impact, share
-actions, and DAU:
+actions, and DAU. Print all of them as readable tables:
 
 ```bash
-npx wrangler d1 execute boardle-analytics --remote \
-  --file scripts/analytics-queries.sql
+npm run analytics:report
+npm run analytics:report -- --local   # local D1
+npm run analytics:report -- --json    # machine-readable output
 ```
+
+Wrangler's remote `--file` mode imports the SQL and only prints a summary such
+as “Total queries executed”, so use the report script above instead.
 
 For a one-off query:
 

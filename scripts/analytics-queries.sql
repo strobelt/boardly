@@ -1,5 +1,11 @@
--- Boardle analytics examples. Run against D1, for example:
---   npx wrangler d1 execute boardle-analytics --remote --file scripts/analytics-queries.sql
+-- Boardle analytics examples. Print readable tables with:
+--   npm run analytics:report
+--   npm run analytics:report -- --local
+--   npm run analytics:report -- --json
+--
+-- Note: `wrangler d1 execute --remote --file` imports the statements and only
+-- prints a summary ("Total queries executed") on the remote API, so prefer the
+-- report script above. You can also paste one query at a time into D1.
 --
 -- Events: session_start, round_start, guess_submitted, round_end, share_action.
 -- A "round" is one puzzle attempt in daily, free, archive, or challenge mode.
