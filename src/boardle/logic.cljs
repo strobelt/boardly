@@ -208,9 +208,20 @@
 (defn matched-attribute? [guesses game attribute]
   (boolean (some #(= (get % attribute) (get game attribute)) guesses)))
 
+(def theme-chip-limit 4)
+
+(defn ordered-themes
+  "Distinct themes with shared themes first, so the collapsed chip row always
+  keeps the useful feedback visible."
+  [themes baseline]
+  (let [matches (set baseline)
+        unique (vec (distinct themes))]
+    (vec (concat (filter #(contains? matches %) unique)
+                 (remove #(contains? matches %) unique)))))
+
 (defn hint-candidates [game guesses]
-  (let [seen-themes (set (mapcat :categories guesses))
-        answer-themes (vec (remove seen-themes (:categories game)))
+  (let [seen-themes (set (mapcat :themes guesses))
+        answer-themes (vec (remove seen-themes (:themes game)))
         theme (when (seq answer-themes) (rand-nth answer-themes))
         weight-seen? (boolean (some #(= (weight-tenths (:weight %))
                                         (weight-tenths (:weight game)))

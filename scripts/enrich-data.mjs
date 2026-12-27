@@ -1,6 +1,7 @@
 #!/usr/bin/env node
-// Refresh rich metadata (description, designers, categories, thumbnail,
-// mechanics, weight, rating) for the games already in public/data/games.edn.
+// Refresh rich metadata (description, designers, categories, families,
+// curated themes, thumbnail, mechanics, weight, rating) for the games already
+// in public/data/games.edn.
 //
 // Usage:
 //   node scripts/enrich-data.mjs

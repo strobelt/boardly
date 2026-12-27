@@ -27,6 +27,7 @@
 (def archive-open? (atom false))
 (def result-image-url (atom nil))
 (def image-open? (atom false))
+(def expanded-themes (atom #{}))
 
 (def daily-date (atom (logic/brt-date)))
 (def today-date (atom @daily-date))
@@ -116,7 +117,8 @@
   (reset! guess-error nil)
   (reset! share-status nil)
   (reset! image-open? false)
-  (reset! result-image-url nil))
+  (reset! result-image-url nil)
+  (reset! expanded-themes #{}))
 
 ;; ---------------------------------------------------------------------------
 ;; Daily state
@@ -811,21 +813,51 @@
        (distinct)))
 
 (defn matched-themes []
-  (let [hidden (set (:categories @chosen-game))]
+  (let [hidden (set (:themes @chosen-game))]
     (->> @guesses
-         (mapcat :categories)
+         (mapcat :themes)
          (filter hidden)
          (distinct))))
 
-(defn themes-row [game baseline]
-  (when (seq (:categories game))
-    (let [matches (set (:categories baseline))]
-      [:div {:class "themes"}
-       (for [theme (:categories game)]
+(defn toggle-theme-expansion! [game-id]
+  (swap! expanded-themes
+         (fn [expanded]
+           (if (contains? expanded game-id)
+             (disj expanded game-id)
+             (conj expanded game-id)))))
+
+(defn theme-chip-list [game baseline container-class chip-class]
+  (let [themes (logic/ordered-themes (:themes game) (:themes baseline))
+        matches (set (:themes baseline))
+        expanded? (contains? @expanded-themes (:id game))
+        overflow? (> (count themes) logic/theme-chip-limit)
+        shown (if expanded? themes (take logic/theme-chip-limit themes))]
+    (when (seq themes)
+      [:div {:class container-class}
+       (for [theme shown]
          [:span {:key theme
-                 :class (str "theme-chip"
+                 :class (str chip-class
                              (when (contains? matches theme) " theme-match"))}
-          theme])])))
+          theme])
+       (when overflow?
+         [:button {:type "button"
+                   :class (str chip-class " theme-more")
+                   :aria-expanded (if expanded? "true" "false")
+                   :aria-label (if expanded?
+                                 (str "Show fewer themes for " (:name game))
+                                 (str "Show " (- (count themes) logic/theme-chip-limit)
+                                      " more themes for " (:name game)))
+                   :title (if expanded?
+                            "Show fewer themes"
+                            (str "Show " (- (count themes) logic/theme-chip-limit)
+                                 " more themes"))
+                   :on-click #(toggle-theme-expansion! (:id game))}
+          (if expanded?
+            "Show less"
+            (str "+" (- (count themes) logic/theme-chip-limit) " more"))])])))
+
+(defn themes-row [game baseline]
+  (theme-chip-list game baseline "themes" "theme-chip"))
 
 (defn render-guess [g]
   [:article {:key (str (::guess-key g)) :class "guess"}
@@ -866,10 +898,10 @@
         (.toFixed number 2)))))
 
 (defn related-games [game limit]
-  (let [hidden (set (:categories game))]
+  (let [hidden (set (:themes game))]
     (->> @games
          (remove #(= (:id %) (:id game)))
-         (map (fn [other] [other (count (filter hidden (:categories other)))]))
+         (map (fn [other] [other (count (filter hidden (:themes other)))]))
          (filter #(pos? (second %)))
          (sort-by second >)
          (take limit)
@@ -888,10 +920,7 @@
        [:p {:class "game-credit"}
         [:span {:class "game-credit-label"} "Designer"]
         (str/join ", " (:designers game))])
-     (when (seq (:categories game))
-       [:div {:class "category-chips"}
-        (for [category (:categories game)]
-          [:span {:key category :class "category-chip"} category])])
+     (theme-chip-list game nil "category-chips" "category-chip")
      (when (or weight rating)
        [:p {:class "game-meta"}
         (when weight (str "Weight " weight " / 5"))
@@ -1183,7 +1212,7 @@
         [:li "A blue card with a " [feedback-icon "✅"] " check means the value matches the hidden game exactly."]
         [:li "The " [feedback-icon "⬆️"] " and " [feedback-icon "⬇️"] " arrows show whether the hidden game's value is higher or lower than your guess."]
         [:li "For rank, #1 is best. The label tells you whether the answer is slightly, clearly, or much better or worse."]
-        [:li "Theme chips show the categories a guess shares with the hidden game. Weight is BGG's complexity rating, shown to one decimal place."]
+        [:li "Theme chips list a guess's themes and highlight the ones shared with the hidden game (BGG categories plus curated BGG families). Weight is BGG's complexity rating, shown to one decimal place."]
         [:li "After three guesses you can reveal one hint. Daily mode resets at midnight in Brasília time (BRT)."]
         [:li "When the game ends you can copy your result, share a spoiler-free image, or send a challenge link."]
         [:li "Past dailies are available in the Archive. Replays do not affect your stats."]]

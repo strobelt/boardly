@@ -10,12 +10,12 @@ Play it [here](https://boardle.app/).
   schedule and resetting at midnight in Brasília time (BRT).
 - **Free play** — a random game; play as many as you like.
 - **Five guesses** with feedback on rank, year, player count, play time,
-  weight, and shared themes.
+  weight, and shared themes (BGG categories plus curated BGG families).
 - **Finer rank feedback** — the answer is described as slightly, clearly, or
   much better/worse, not just higher/lower.
 - **Hints** — after three guesses you can reveal one hint.
 - **Give up** — reveal the answer when you are stuck.
-- **Rich reveal** — cover image, description, designer, categories, weight,
+- **Rich reveal** — cover image, description, designer, themes, weight,
   rating, and games with similar themes.
 - **Shareable results** — spoiler-free emoji grid, a generated result image with
   a play link, and challenge links.
@@ -38,12 +38,12 @@ Play it [here](https://boardle.app/).
 
 The game catalogue lives in `public/data/games.edn` and is generated from the
 BoardGameGeek XML API. It contains the 100 current games with BGG ranks, basic
-details, mechanics, descriptions, designers, categories, weight, rating, and
-image URLs. If a game leaves the Top 100 while still scheduled for today or an
-upcoming daily puzzle, it is kept in the file with `:archived true` so that
-puzzle stays playable; archived games are labelled in the search box. Images are
-loaded directly from BoardGameGeek; no BGG artwork is copied into this
-repository.
+details, mechanics, descriptions, designers, categories, families, curated
+themes, weight, rating, and image URLs. If a game leaves the Top 100 while still
+scheduled for today or an upcoming daily puzzle, it is kept in the file with
+`:archived true` so that puzzle stays playable; archived games are labelled in
+the search box. Images are loaded directly from BoardGameGeek; no BGG artwork is
+copied into this repository.
 
 `public/data/daily.edn` maps BRT dates (`YYYY-MM-DD`) to BGG game ids. The
 schedule is generated roughly two years ahead and existing dates are preserved
@@ -115,11 +115,22 @@ existing dates.
 Other data commands:
 
 ```
-npm run refresh-metadata   # description, designers, categories, thumbnail, weight, rating
+npm run refresh-metadata   # description, designers, categories, families, themes, thumbnail, weight, rating
 npm run refresh-mechanics  # mechanics only
+npm run refresh-families   # BGG families and curated themes only
 npm run build-schedule     # extend the daily schedule
 npm run validate-data      # sanity-check games.edn and daily.edn
 ```
+
+Curated themes start with the game's BGG categories and add overlapping BGG
+families from the `Theme`, `History`, `Country`, `Space`, `Occupation`,
+`Animals`, and `Creatures` prefixes. A family must appear on at least two games
+in the catalog to be included, so one-off labels do not clutter feedback and
+added families can actually be shared. Games with only one BGG category also
+keep their remaining curated family facets, giving sparse games like Obsession a
+fuller theme set. Production, digital, player-count, series, and mechanic
+families are ignored. The rule lives in `scripts/lib/themes.mjs` and is checked
+by `validate-data`.
 
 Never commit the token.
 

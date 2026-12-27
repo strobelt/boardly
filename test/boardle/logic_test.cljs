@@ -188,7 +188,7 @@
 (deftest hints-avoid-known-facts
   (let [game {:id "a" :yearpublished "2020" :minplayers "2" :maxplayers "4"
               :playingtime "60" :weight "3.4"
-              :categories ["Deck Building" "Drafting"]}
+              :themes ["Deck Building" "Drafting"]}
         candidates (logic/hint-candidates game [{:id "b" :yearpublished "2020"}])
         keys (set (map :key candidates))]
     (is (not (contains? keys :yearpublished)))
@@ -197,16 +197,50 @@
     (is (contains? keys :weight))
     (is (contains? keys :theme))))
 
+(deftest hints-use-enriched-themes
+  (let [game {:id "a" :themes ["Post-Napoleonic" "England"]}
+        candidates (logic/hint-candidates game [{:id "b" :themes ["Medieval"]}])
+        theme-hint (first (filter #(= :theme (:key %)) candidates))]
+    (is (some? theme-hint))
+    (is (or (.includes (:text theme-hint) "Post-Napoleonic")
+            (.includes (:text theme-hint) "England")))))
+
+(deftest theme-chips-put-shared-themes-first
+  (is (= ["England" "Post-Napoleonic" "Regency Era"]
+         (logic/ordered-themes
+          ["Post-Napoleonic" "England" "Regency Era"]
+          ["England"])))
+  (is (= ["Economic" "Trains"]
+         (logic/ordered-themes ["Economic" "Economic" "Trains"] nil)))
+  (is (= ["Food / Cooking" "Economic"]
+         (logic/ordered-themes ["Economic" "Food / Cooking"]
+                               ["Food / Cooking"]))))
+
 (deftest real-data-files-parse
   (let [games (read-data-file "games.edn")
         schedule (read-data-file "daily.edn")
         game-ids (set (map :id games))]
     (is (= 100 (count games)))
     (is (every? #(and (:id %) (:name %) (:rank %) (:thumbnail %) (:image %)
-                      (:weight %) (seq (:categories %)))
+                      (:weight %) (seq (:categories %)) (seq (:families %))
+                      (seq (:themes %)))
                 games))
     (is (>= (count schedule) 1000))
     (is (contains? schedule "2026-12-07"))
     (is (every? game-ids (vals schedule)))
     (is (= (count games) (count (set (map logic/challenge-token games)))))))
+
+(deftest theme-data-includes-curated-family-overlap
+  (let [games (read-data-file "games.edn")
+        by-id (into {} (map (juxt :id identity) games))
+        theme-set #(set (:themes (get by-id %)))]
+    (is (contains? (theme-set "231733") "Post-Napoleonic"))
+    (is (contains? (theme-set "231733") "England"))
+    (is (contains? (theme-set "231733") "Regency Era"))
+    (is (contains? (theme-set "231733") "Love / Romance"))
+    (is (contains? (theme-set "224517") "Industrial Revolution"))
+    (is (contains? (theme-set "224517") "Canals"))
+    (is (not (contains? (theme-set "231733") "Tableau Building")))
+    (is (not (contains? (theme-set "231733") "Kickstarter")))
+    (is (not (contains? (theme-set "224517") "Components: Map (Regional scale)")))))
 

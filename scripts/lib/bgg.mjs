@@ -316,6 +316,7 @@ export function parseThingItems(xml) {
       description: stripHtml(description ?? ""),
       designers: linkValues(body, "boardgamedesigner"),
       categories: linkValues(body, "boardgamecategory"),
+      families: linkValues(body, "boardgamefamily"),
       mechanics: linkValues(body, "boardgamemechanic"),
       weight: value("averageweight") ?? "",
       rating: value("average") ?? "",

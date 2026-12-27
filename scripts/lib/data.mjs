@@ -1,6 +1,7 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { readEdn, writeEdn } from "./edn.mjs";
+import { withCuratedThemes } from "./themes.mjs";
 
 export const gamesPath = (root) => resolve(root, "public/data/games.edn");
 export const dailyPath = (root) => resolve(root, "public/data/daily.edn");
@@ -57,5 +58,5 @@ export function mergeGameData(existing, fetched) {
       ),
     });
   }
-  return existing.map((game) => byId.get(game.id));
+  return withCuratedThemes(existing.map((game) => byId.get(game.id)));
 }

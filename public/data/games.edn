@@ -48,6 +48,40 @@
       "Turn Order: Stat-Based"
       "Variable Set-up"
     ]
+    :families [
+      "Cities: Birmingham (England)"
+      "Components: Map (Regional scale)"
+      "Components: Multi-Use Cards"
+      "Components: PVC Cards"
+      "Country: England"
+      "Country: United Kingdom"
+      "Crowdfunding: Kickstarter"
+      "Crowdfunding: Spieleschmiede"
+      "Digital Implementations: Steam"
+      "Digital Implementations: Tabletopia"
+      "Digital Implementations: VASSAL"
+      "Food & Drink: Beer"
+      "Game: Brass"
+      "History: Industrial Revolution"
+      "Misc: LongPack Games"
+      "Misc: Watch It Played How To Videos"
+      "Occupation: Engineer"
+      "Organizations: The Game Artisans of Canada"
+      "Theme: Canals"
+    ]
+    :themes [
+      "Age of Reason"
+      "Economic"
+      "Industry / Manufacturing"
+      "Post-Napoleonic"
+      "Trains"
+      "Transportation"
+      "England"
+      "United Kingdom"
+      "Industrial Revolution"
+      "Engineer"
+      "Canals"
+    ]
   }
   {
     :id "342942"
@@ -93,6 +127,35 @@
       "Variable Player Powers"
       "Variable Set-up"
     ]
+    :families [
+      "Animals: Okapi"
+      "Components: Hexagonal Tiles"
+      "Continents: Africa"
+      "Continents: Asia"
+      "Continents: Europe"
+      "Continents: North America"
+      "Continents: South America"
+      "Country: Australia"
+      "Digital Implementations: Apple App Store"
+      "Digital Implementations: Board Game Arena"
+      "Digital Implementations: Google Play"
+      "Digital Implementations: Steam"
+      "Digital Implementations: TableTop Simulator Mod (TTS)"
+      "Game: Ark Nova"
+      "Mechanism: Tableau Building"
+      "Players: Games with Solitaire Rules"
+      "Theme: Biology"
+      "Theme: Ecology"
+      "Theme: Science"
+      "Theme: Zoos, Aquaria, Safari Parks"
+    ]
+    :themes [
+      "Animals"
+      "Environmental"
+      "Biology"
+      "Ecology"
+      "Science"
+    ]
   }
   {
     :id "161936"
@@ -130,6 +193,29 @@
       "Tags"
       "Trading"
       "Variable Player Powers"
+    ]
+    :families [
+      "Components: Map (Global Scale)"
+      "Components: Multi-Use Cards"
+      "Game: Pandemic"
+      "Mechanism: Campaign Games"
+      "Mechanism: Legacy"
+      "Medical: Diseases"
+      "Misc: Limited Replayability"
+      "Misc: Made by Panda"
+      "Occupation: Dispatcher"
+      "Occupation: Medic / Doctor / Nurses"
+      "Occupation: Researcher / Scientist"
+      "Region: The World"
+      "Theme: Science"
+      "Versions & Editions: Legacy Versions of Non-Legacy Games"
+    ]
+    :themes [
+      "Environmental"
+      "Medical"
+      "Medic / Doctor / Nurses"
+      "Researcher / Scientist"
+      "Science"
     ]
   }
   {
@@ -182,6 +268,35 @@
       "Solo / Solitaire Game"
       "Variable Player Powers"
     ]
+    :families [
+      "Category: Dungeon Crawler"
+      "Components: Forteller Audio Narration"
+      "Components: Map (City Scale)"
+      "Components: Miniatures"
+      "Components: Multi-Use Cards"
+      "Components: Standees"
+      "Creatures: Demons"
+      "Creatures: Dragons"
+      "Creatures: Monsters"
+      "Crowdfunding: Kickstarter"
+      "Digital Implementations: Steam"
+      "Digital Implementations: TableTop Simulator Mod (TTS)"
+      "Game: Gloomhaven"
+      "Mechanism: Campaign Games"
+      "Mechanism: Legacy"
+      "Misc: Made by Panda"
+      "Players: Games with expansions that change player count"
+      "Players: Games with Solitaire Rules"
+    ]
+    :themes [
+      "Adventure"
+      "Exploration"
+      "Fantasy"
+      "Fighting"
+      "Miniatures"
+      "Dragons"
+      "Monsters"
+    ]
   }
   {
     :id "397598"
@@ -223,6 +338,20 @@
       "Turn Order: Progressive"
       "Variable Player Powers"
       "Worker Placement"
+    ]
+    :families [
+      "Books: Dune"
+      "Digital Implementations: Apple App Store"
+      "Digital Implementations: Google Play"
+      "Game: Dune: Imperium"
+      "Misc: LongPack Games"
+      "Misc: Watch It Played How To Videos"
+      "Players: Games with Solitaire Rules"
+    ]
+    :themes [
+      "Movies / TV / Radio theme"
+      "Novel-based"
+      "Science Fiction"
     ]
   }
   {
@@ -266,6 +395,25 @@
       "Turn Order: Progressive"
       "Variable Player Powers"
       "Worker Placement"
+    ]
+    :families [
+      "Books: Dune"
+      "Components:  Meeples"
+      "Components: Multi-Use Cards"
+      "Digital Implementations: Apple App Store"
+      "Digital Implementations: Dire Wolf Game Room"
+      "Digital Implementations: Google Play"
+      "Digital Implementations: Steam"
+      "Game: Dune: Imperium"
+      "Misc: LongPack Games"
+      "Misc: Watch It Played How To Videos"
+      "Players: Games with Solitaire Rules"
+    ]
+    :themes [
+      "Movies / TV / Radio theme"
+      "Novel-based"
+      "Political"
+      "Science Fiction"
     ]
   }
   {
@@ -320,6 +468,26 @@
       "Variable Set-up"
       "Voting"
     ]
+    :families [
+      "Components: Hexagonal Tiles"
+      "Components: Map (Interplanetary or Interstellar scale)"
+      "Components: Miniatures"
+      "Digital Implementations: Board Game Arena"
+      "Game: Twilight Imperium"
+      "Mechanism: 4X"
+      "Misc: Made by Panda"
+    ]
+    :themes [
+      "Civilization"
+      "Economic"
+      "Exploration"
+      "Negotiation"
+      "Political"
+      "Science Fiction"
+      "Space Exploration"
+      "Territory Building"
+      "Wargame"
+    ]
   }
   {
     :id "115746"
@@ -360,6 +528,29 @@
       "Team-Based Game"
       "Variable Player Powers"
       "Variable Set-up"
+    ]
+    :families [
+      "Authors: J.R.R. Tolkien"
+      "Components: Map (Continental / National scale)"
+      "Components: Miniatures"
+      "Components: Tarot-Sized Cards"
+      "Creatures: Dwarves & Gnomes"
+      "Creatures: Monsters"
+      "Misc: DIZED Tutorial"
+      "Series: War of the Ring (Nexus/Ares Games)"
+      "Theme: Medieval Fantasy"
+      "Theme: Wizards"
+      "War Battlespace: Land Warfare"
+    ]
+    :themes [
+      "Fantasy"
+      "Novel-based"
+      "Territory Building"
+      "Wargame"
+      "Dwarves & Gnomes"
+      "Monsters"
+      "Medieval Fantasy"
+      "Wizards"
     ]
   }
   {
@@ -406,6 +597,39 @@
       "Turn Order: Progressive"
       "Variable Player Powers"
       "Variable Set-up"
+    ]
+    :families [
+      "Components: Map (Global Scale)"
+      "Digital Implementations: Apple App Store"
+      "Digital Implementations: Board Game Arena"
+      "Digital Implementations: Google Play"
+      "Digital Implementations: Steam"
+      "Game: Terraforming Mars"
+      "Mechanism: Tableau Building"
+      "Misc: DIZED Tutorial"
+      "Occupation: Engineer"
+      "Players: Games with Solitaire Rules"
+      "Series: Terraforming Mars"
+      "Setting: Future Timeline (Fryxgames)"
+      "Space: Colonization / Extraterrestrial Colonisation"
+      "Space: Earth's Solar System"
+      "Space: Jupiter"
+      "Space: Mars"
+      "Theme: Science"
+    ]
+    :themes [
+      "Civilization"
+      "Economic"
+      "Environmental"
+      "Industry / Manufacturing"
+      "Science Fiction"
+      "Space Exploration"
+      "Territory Building"
+      "Engineer"
+      "Colonization / Extraterrestrial Colonisation"
+      "Earth's Solar System"
+      "Mars"
+      "Science"
     ]
   }
   {
@@ -454,6 +678,22 @@
       "Variable Set-up"
       "Worker Placement, Different Worker Types"
     ]
+    :families [
+      "Components: Dice with Icons"
+      "Components: Map (Interplanetary or Interstellar scale)"
+      "Components: Miniatures"
+      "Components: Standees"
+      "Creatures: Aliens / Extraterrestrials"
+      "Movies: Star Wars"
+    ]
+    :themes [
+      "Civil War"
+      "Movies / TV / Radio theme"
+      "Science Fiction"
+      "Space Exploration"
+      "Wargame"
+      "Aliens / Extraterrestrials"
+    ]
   }
   {
     :id "162886"
@@ -493,6 +733,37 @@
       "Tags"
       "Variable Player Powers"
       "Variable Set-up"
+    ]
+    :families [
+      "Components: Control Boards"
+      "Components: Map (Continental / National scale)"
+      "Components: Miniatures"
+      "Components: Official Music Soundtrack"
+      "Components: Wooden pieces & boards"
+      "Crowdfunding: Kickstarter"
+      "Digital Implementations: Apple App Store"
+      "Digital Implementations: Google Play"
+      "Digital Implementations: Steam"
+      "Game: Spirit Island"
+      "Islands: Fictional"
+      "Misc: DIZED Tutorial"
+      "Misc: LongPack Games"
+      "Players: Games with expansions that change player count"
+      "Players: Games with Solitaire Rules"
+      "Theme: Colonial"
+      "Theme: Environmental Protection / Degradation / Pollution"
+      "Theme: Tropical"
+      "Theme: Tropical Islands"
+    ]
+    :themes [
+      "Environmental"
+      "Fantasy"
+      "Mythology"
+      "Territory Building"
+      "Colonial"
+      "Environmental Protection / Degradation / Pollution"
+      "Tropical"
+      "Tropical Islands"
     ]
   }
   {
@@ -546,6 +817,29 @@
       "Solo / Solitaire Game"
       "Variable Player Powers"
     ]
+    :families [
+      "Category: Dungeon Crawler"
+      "Components: Book as Board"
+      "Components: Forteller Audio Narration"
+      "Components: Miniatures"
+      "Components: Multi-Use Cards"
+      "Components: Standees"
+      "Digital Implementations: Steam"
+      "Digital Implementations: TableTop Simulator Mod (TTS)"
+      "Game: Gloomhaven"
+      "Mechanism: Campaign Games"
+      "Mechanism: Legacy"
+      "Misc: Limited Replayability"
+      "Misc: Watch It Played How To Videos"
+      "Players: Games with Solitaire Rules"
+    ]
+    :themes [
+      "Adventure"
+      "Exploration"
+      "Fantasy"
+      "Fighting"
+      "Miniatures"
+    ]
   }
   {
     :id "220308"
@@ -588,6 +882,30 @@
       "Variable Set-up"
       "Victory Points as a Resource"
     ]
+    :families [
+      "Category: Combinatorial"
+      "Components: Control Boards"
+      "Components: Map (Interplanetary or Interstellar scale)"
+      "Digital Implementations: Apple App Store"
+      "Digital Implementations: Board Game Arena"
+      "Digital Implementations: Google Play"
+      "Digital Implementations: Steam"
+      "Digital Implementations: TableTop Simulator Mod (TTS)"
+      "Mechanism: Tableau Building"
+      "Misc: Made by Panda"
+      "Organizations: Automa Factory"
+      "Players: Games with Solitaire Rules"
+      "Series: Terra Mystica"
+      "Space: Colonization / Extraterrestrial Colonisation"
+    ]
+    :themes [
+      "Civilization"
+      "Economic"
+      "Science Fiction"
+      "Space Exploration"
+      "Territory Building"
+      "Colonization / Extraterrestrial Colonisation"
+    ]
   }
   {
     :id "418059"
@@ -621,6 +939,22 @@
       "Solo / Solitaire Game"
       "Turn Order: Progressive"
       "Variable Set-up"
+    ]
+    :families [
+      "Components: RE-Wood"
+      "Creatures: Aliens / Extraterrestrials"
+      "Misc: GettingGames Tutorial Videos"
+      "Players: Games with Solitaire Rules"
+      "Space: Earth's Solar System"
+      "Theme: Astronomy"
+      "Theme: Science"
+    ]
+    :themes [
+      "Science Fiction"
+      "Space Exploration"
+      "Aliens / Extraterrestrials"
+      "Earth's Solar System"
+      "Science"
     ]
   }
   {
@@ -660,6 +994,25 @@
       "Simultaneous Action Selection"
       "Solo / Solitaire Game"
       "Variable Player Powers"
+    ]
+    :families [
+      "Category: Dungeon Crawler"
+      "Components: Miniatures"
+      "Creatures: Gremlins"
+      "Crowdfunding: Kickstarter"
+      "Digital Implementations: Steam"
+      "Digital Implementations: TableTop Simulator Mod (TTS)"
+      "Misc: LongPack Games"
+      "Players: Games with Solitaire Rules"
+      "Theme: Boss Battle"
+    ]
+    :themes [
+      "Adventure"
+      "Card Game"
+      "Fantasy"
+      "Fighting"
+      "Video Game Theme"
+      "Boss Battle"
     ]
   }
   {
@@ -703,6 +1056,34 @@
       "Variable Player Powers"
       "Variable Set-up"
     ]
+    :families [
+      "Components: Map (Global Scale)"
+      "Components: Multi-Use Cards"
+      "Continents: Asia"
+      "Country: Soviet Union"
+      "Country: USA"
+      "Digital Implementations: Apple App Store"
+      "Digital Implementations: Google Play"
+      "Digital Implementations: Steam"
+      "Game: Twilight Struggle"
+      "History: Cold War"
+      "Misc: BGG Hall of Fame"
+      "Misc: Dice Tower Hall of Fame"
+      "Players: Two-Player Only Games"
+      "Players: Wargames with Rules Supporting Only Two Players"
+      "Political: NATO"
+      "Region: The World"
+      "Series: Twilight Struggle"
+      "Theme: Nuclear Option"
+      "War Level of Command: Grand Strategy"
+    ]
+    :themes [
+      "Modern Warfare"
+      "Political"
+      "Wargame"
+      "USA"
+      "Cold War"
+    ]
   }
   {
     :id "84876"
@@ -740,6 +1121,37 @@
       "Turn Order: Stat-Based"
       "Variable Set-up"
       "Worker Placement with Dice Workers"
+    ]
+    :families [
+      "Animals: Cattle / Cows"
+      "Animals: Chickens / Roosters"
+      "Animals: Pigs"
+      "Animals: Sheep"
+      "Components: Coloured Dice"
+      "Country: France"
+      "Digital Implementations: Apple App Store"
+      "Digital Implementations: Board Game Arena"
+      "Digital Implementations: Boiteajeux"
+      "Digital Implementations: Google Play"
+      "Digital Implementations: Steam"
+      "Digital Implementations: Yucata"
+      "Game: The Castles of Burgundy"
+      "Mechanism: Tableau Building"
+      "Misc: BGG Hall of Fame"
+      "Misc: Dice Tower Hall of Fame"
+      "Misc: Watch It Played How To Videos"
+      "Players: Games with expansions that add solo play"
+      "Region: Burgundy (France)"
+      "Series: Alea Big Box"
+    ]
+    :themes [
+      "Animals"
+      "Medieval"
+      "Territory Building"
+      "Cattle / Cows"
+      "Pigs"
+      "Sheep"
+      "France"
     ]
   }
   {
@@ -788,6 +1200,23 @@
       "Variable Player Powers"
       "Variable Set-up"
     ]
+    :families [
+      "Authors: J.R.R. Tolkien"
+      "Mechanism: Tableau Building"
+      "Misc: LongPack Games"
+      "Players: Two-Player Only Games"
+      "Series: 7 Wonders Duel / The Lord of the Rings: Duel for Middle-earth"
+      "Theme: Medieval Fantasy"
+      "Theme: Wizards"
+      "Versions & Editions: Versions with IP after the original release"
+    ]
+    :themes [
+      "Card Game"
+      "Fantasy"
+      "Novel-based"
+      "Medieval Fantasy"
+      "Wizards"
+    ]
   }
   {
     :id "182028"
@@ -822,6 +1251,22 @@
       "Player Elimination"
       "Tags"
       "Take That"
+    ]
+    :families [
+      "Digital Implementations: Apple App Store"
+      "Digital Implementations: Board Game Arena"
+      "Digital Implementations: Google Play"
+      "Digital Implementations: Steam"
+      "Game: Through the Ages"
+      "Historical Figures: Various"
+      "Mechanism: Tableau Building"
+      "Misc: BGG Hall of Fame"
+      "Theme: Colonial"
+    ]
+    :themes [
+      "Civilization"
+      "Economic"
+      "Colonial"
     ]
   }
   {
@@ -868,6 +1313,28 @@
       "Solo / Solitaire Game"
       "Variable Player Powers"
     ]
+    :families [
+      "Category: Dungeon Crawler"
+      "Components: Forteller Audio Narration"
+      "Components: Miniatures"
+      "Components: Multi-Use Cards"
+      "Components: Standees"
+      "Crowdfunding: Kickstarter"
+      "Digital Implementations: TableTop Simulator Mod (TTS)"
+      "Game: Gloomhaven"
+      "Mechanism: Campaign Games"
+      "Mechanism: Legacy"
+      "Misc: Made by Panda"
+      "Players: Games with expansions that add solo play"
+      "Players: Games with Solitaire Rules"
+    ]
+    :themes [
+      "Adventure"
+      "Exploration"
+      "Fantasy"
+      "Fighting"
+      "Miniatures"
+    ]
   }
   {
     :id "193738"
@@ -902,6 +1369,25 @@
       "Set Collection"
       "Track Movement"
       "Variable Set-up"
+    ]
+    :families [
+      "Animals: Cattle / Cows"
+      "Cities: Kansas City (Missouri, USA)"
+      "Components: Control Boards"
+      "Components: Map (Regional scale)"
+      "Components: Wooden pieces & boards"
+      "Country: USA"
+      "Digital Implementations: Board Game Arena"
+      "Game: Great Western Trail"
+      "Mechanism: Tableau Building"
+      "Series: The Great Designers (Stronghold Games)"
+      "States: Texas"
+    ]
+    :themes [
+      "American West"
+      "Animals"
+      "Cattle / Cows"
+      "USA"
     ]
   }
   {
@@ -947,6 +1433,32 @@
       "Turn Order: Stat-Based"
       "Variable Set-up"
     ]
+    :families [
+      "Cities: Manchester (England, UK)"
+      "Components: Map (Regional scale)"
+      "Components: PVC Cards"
+      "Country: England"
+      "Crowdfunding: Spieleschmiede"
+      "Digital Implementations: Apple App Store"
+      "Digital Implementations: Board Game Arena"
+      "Digital Implementations: Steam"
+      "Game: Brass"
+      "History: Industrial Revolution"
+      "Misc: BGG Hall of Fame"
+      "Misc: LongPack Games"
+      "Theme: Canals"
+    ]
+    :themes [
+      "Age of Reason"
+      "Economic"
+      "Educational"
+      "Industry / Manufacturing"
+      "Post-Napoleonic"
+      "Transportation"
+      "England"
+      "Industrial Revolution"
+      "Canals"
+    ]
   }
   {
     :id "246900"
@@ -990,6 +1502,27 @@
       "Tech Trees / Tech Tracks"
       "Turn Order: Pass Order"
       "Variable Player Powers"
+    ]
+    :families [
+      "Components: Control Boards"
+      "Components: Draw Bag"
+      "Components: Game Trayz Inside"
+      "Components: Map (Interplanetary or Interstellar scale)"
+      "Components: Miniatures"
+      "Crowdfunding: Kickstarter"
+      "Digital Implementations: Steam"
+      "Game: Eclipse (Lautapelit.fi)"
+      "Mechanism: 4X"
+      "Misc: Made by Panda"
+      "Players: Games with expansions that change player count"
+    ]
+    :themes [
+      "Civilization"
+      "Exploration"
+      "Science Fiction"
+      "Space Exploration"
+      "Territory Building"
+      "Wargame"
     ]
   }
   {
@@ -1036,6 +1569,32 @@
       "Tug of War"
       "Variable Set-up"
     ]
+    :families [
+      "Ancient: Babylon"
+      "Ancient: Egypt"
+      "Ancient: Greece"
+      "Ancient: Rome"
+      "Components: Scoring pad"
+      "Constructions: Lighthouses"
+      "Constructions: Pyramids"
+      "Digital Implementations: Apple App Store"
+      "Digital Implementations: Board Game Arena"
+      "Digital Implementations: Google Play"
+      "Game: 7 Wonders"
+      "Mechanism: Tableau Building"
+      "Misc: Watch It Played How To Videos"
+      "Players: Games with expansions that add solo play"
+      "Players: Two-Player Only Games"
+      "Series: 7 Wonders Duel / The Lord of the Rings: Duel for Middle-earth"
+      "Versions & Editions: Two-Player Versions of More-Player Games"
+    ]
+    :themes [
+      "Ancient"
+      "Card Game"
+      "City Building"
+      "Civilization"
+      "Economic"
+    ]
   }
   {
     :id "167355"
@@ -1078,6 +1637,24 @@
       "Team-Based Game"
       "Traitor Game"
       "Variable Player Powers"
+    ]
+    :families [
+      "Components: Dice with Icons"
+      "Components: Miniatures"
+      "Components: Polyhedral (not D6) dice"
+      "Creatures: Aliens / Extraterrestrials"
+      "Crowdfunding: Kickstarter"
+      "Crowdfunding: Modian"
+      "Game: Nemesis"
+      "Misc: Eastar Game Manufacturing"
+      "Players: Games with Solitaire Rules"
+    ]
+    :themes [
+      "Adventure"
+      "Horror"
+      "Miniatures"
+      "Science Fiction"
+      "Aliens / Extraterrestrials"
     ]
   }
   {
@@ -1122,6 +1699,43 @@
       "Tile Placement"
       "Turn Order: Pass Order"
       "Worker Placement"
+    ]
+    :families [
+      "Animals: Cattle / Cows"
+      "Animals: Fish / Fishes"
+      "Animals: Moose / Elk"
+      "Animals: Sheep"
+      "Components: Polyhedral (not D6) dice"
+      "Components: Polyominoes"
+      "Components: Wooden pieces & boards"
+      "Country: Iceland"
+      "Country: Norway"
+      "Digital Implementations: Board Game Arena"
+      "Game: A Feast for Odin"
+      "History: Viking Expansion"
+      "Islands: Greenland (Denmark)"
+      "Mechanism: Tableau Building"
+      "Mythology: Norse"
+      "Occupation: Farmer"
+      "Players: Games with Solitaire Rules"
+      "Region: Arctic"
+      "Series: Harvest (Uwe Rosenberg)"
+      "Theme: Food / Cooking"
+      "Theme: Vikings"
+    ]
+    :themes [
+      "Animals"
+      "Farming"
+      "Industry / Manufacturing"
+      "Medieval"
+      "Puzzle"
+      "Cattle / Cows"
+      "Fish / Fishes"
+      "Moose / Elk"
+      "Sheep"
+      "Farmer"
+      "Food / Cooking"
+      "Vikings"
     ]
   }
   {
@@ -1168,6 +1782,41 @@
       "Victory Points as a Resource"
       "Zone of Control"
     ]
+    :families [
+      "Category: Autonomous simulation"
+      "Components:  Meeples"
+      "Components: Control Boards"
+      "Components: Map (Continental / National scale)"
+      "Components: Miniatures"
+      "Components: Wooden pieces & boards"
+      "Continents: Europe"
+      "Crowdfunding: Kickstarter"
+      "Decades: The 1920's"
+      "Digital Implementations: Apple App Store"
+      "Digital Implementations: Board Game Arena"
+      "Digital Implementations: Google Play"
+      "Digital Implementations: Steam"
+      "Digital Implementations: TableTop Simulator Mod (TTS)"
+      "Digital Implementations: Tabletopia"
+      "Game: Scythe"
+      "Mechanism: Tableau Building"
+      "Misc: DIZED Tutorial"
+      "Misc: Made by Panda"
+      "Misc: Watch It Played How To Videos"
+      "Organizations: Automa Factory"
+      "Players: Games with Solitaire Rules"
+      "Theme: Alternate History"
+      "Theme: Dieselpunk"
+      "Theme: Mech Warfare"
+    ]
+    :themes [
+      "Economic"
+      "Fighting"
+      "Science Fiction"
+      "Territory Building"
+      "Alternate History"
+      "Dieselpunk"
+    ]
   }
   {
     :id "266507"
@@ -1213,6 +1862,23 @@
       "Variable Player Powers"
       "Variable Set-up"
     ]
+    :families [
+      "Category: Dungeon Crawler"
+      "Components: Miniatures"
+      "Creatures: Dragons"
+      "Creatures: Goblins"
+      "Game: Clank!"
+      "Mechanism: Campaign Games"
+      "Mechanism: Legacy"
+      "Players: Games with expansions that change player count"
+      "Versions & Editions: Legacy Versions of Non-Legacy Games"
+    ]
+    :themes [
+      "Adventure"
+      "Fantasy"
+      "Dragons"
+      "Goblins"
+    ]
   }
   {
     :id "312484"
@@ -1256,6 +1922,32 @@
       "Turn Order: Progressive"
       "Worker Placement"
     ]
+    :families [
+      "Components: Gems/Crystals"
+      "Components: Multi-Use Cards"
+      "Components: Official Music Soundtrack"
+      "Creatures: Monsters"
+      "Digital Implementations: Board Game Arena"
+      "Digital Implementations: Yucata"
+      "Game: Lost Ruins of Arnak"
+      "Islands: Fictional"
+      "Occupation: Adventurer / Explorer"
+      "Players: Games with expansions that change player count"
+      "Players: Games with Solitaire Rules"
+      "Theme: Archaeology / Paleontology"
+      "Theme: Temple"
+      "Theme: Tropical"
+      "Theme: Tropical Islands"
+    ]
+    :themes [
+      "Adventure"
+      "Card Game"
+      "Exploration"
+      "Fantasy"
+      "Monsters"
+      "Tropical"
+      "Tropical Islands"
+    ]
   }
   {
     :id "124361"
@@ -1297,6 +1989,26 @@
       "Set Collection"
       "Variable Set-up"
     ]
+    :families [
+      "Ancient: Rome"
+      "Components:  Meeples"
+      "Components: Map (Continental / National scale)"
+      "Digital Implementations: Apple App Store"
+      "Digital Implementations: Board Game Arena"
+      "Digital Implementations: Boiteajeux"
+      "Digital Implementations: Google Play"
+      "Digital Implementations: Steam"
+      "Game: Concordia"
+      "Misc: BGG Hall of Fame"
+      "Players: Games with expansions that add solo play"
+      "Players: Games with expansions that change player count"
+      "Region: Mediterranean Sea"
+    ]
+    :themes [
+      "Ancient"
+      "Economic"
+      "Nautical"
+    ]
   }
   {
     :id "341169"
@@ -1333,6 +2045,24 @@
       "Track Movement"
       "Variable Set-up"
     ]
+    :families [
+      "Animals: Cattle / Cows"
+      "Cities: Kansas City (Missouri, USA)"
+      "Components: Control Boards"
+      "Country: USA"
+      "Digital Implementations: Board Game Arena"
+      "Game: Great Western Trail"
+      "Mechanism: Tableau Building"
+      "Players: Games with Solitaire Rules"
+      "States: Texas"
+    ]
+    :themes [
+      "American West"
+      "Animals"
+      "Farming"
+      "Cattle / Cows"
+      "USA"
+    ]
   }
   {
     :id "373106"
@@ -1366,6 +2096,19 @@
       "Variable Player Powers"
       "Variable Set-up"
       "Worker Placement with Dice Workers"
+    ]
+    :families [
+      "Components: Coloured Dice"
+      "Digital Implementations: Board Game Arena"
+      "Digital Implementations: TableTop Simulator Mod (TTS)"
+      "Misc: DIZED Tutorial"
+      "Occupation: Aviator"
+      "Players: Two-Player Only Games"
+      "Series: Two-player games (Kosmos)"
+    ]
+    :themes [
+      "Aviation / Flight"
+      "Dice"
     ]
   }
   {
@@ -1414,6 +2157,28 @@
       "Stat Check Resolution"
       "Variable Player Powers"
     ]
+    :families [
+      "Collectible: Living Card Game (Fantasy Flight Games)"
+      "Components: Customizable"
+      "Components: Draw Bag"
+      "Game: Arkham Horror – The Card Game"
+      "Mechanism: Campaign Games"
+      "Mechanism: Tableau Building"
+      "Players: Games with expansions that change player count"
+      "Players: Games with Solitaire Rules"
+      "Series: Arkham Horror Files (Fantasy Flight Games)"
+      "Theme: Cthulhu Mythos"
+      "Versions & Editions: Card Versions of Non-Card Games"
+    ]
+    :themes [
+      "Adventure"
+      "Card Game"
+      "Collectible Components"
+      "Exploration"
+      "Horror"
+      "Novel-based"
+      "Cthulhu Mythos"
+    ]
   }
   {
     :id "237182"
@@ -1459,6 +2224,48 @@
       "Variable Player Powers"
       "Variable Set-up"
     ]
+    :families [
+      "Animals: Beavers"
+      "Animals: Birds"
+      "Animals: Cats"
+      "Animals: Foxes"
+      "Animals: Mice"
+      "Animals: Rabbits / Hares"
+      "Animals: Raccoons"
+      "Components: Control Boards"
+      "Components: Map (Continental / National scale)"
+      "Components: Meeples (Animal) / Animeeples"
+      "Components: Polyhedral (not D6) dice"
+      "Components: Wooden pieces & boards"
+      "Crowdfunding: Kickstarter"
+      "Crowdfunding: Modian"
+      "Digital Implementations: Apple App Store"
+      "Digital Implementations: Dire Wolf Game Room"
+      "Digital Implementations: Google Play"
+      "Digital Implementations: Steam"
+      "Game: Root"
+      "Mechanism: Tableau Building"
+      "Misc: Made by Panda"
+      "Players: Games with expansions that add solo play"
+      "Players: Games with expansions that change player count"
+      "Theme: Animal Battles"
+      "Theme: Anthropomorphic Animals"
+      "Theme: Nature"
+      "War Level of Command: Grand Strategy"
+    ]
+    :themes [
+      "Animals"
+      "Fantasy"
+      "Negotiation"
+      "Territory Building"
+      "Wargame"
+      "Birds"
+      "Cats"
+      "Foxes"
+      "Mice"
+      "Anthropomorphic Animals"
+      "Nature"
+    ]
   }
   {
     :id "164928"
@@ -1496,6 +2303,27 @@
       "Turn Order: Progressive"
       "Variable Set-up"
       "Worker Placement, Different Worker Types"
+    ]
+    :families [
+      "Cities: Orléans (France)"
+      "Components:  Meeples"
+      "Components: Draw Bag"
+      "Components: Map (Continental / National scale)"
+      "Country: France"
+      "Crowdfunding: Kickstarter"
+      "Crowdfunding: Wspieram"
+      "Digital Implementations: Board Game Arena"
+      "Digital Implementations: Tabletopia"
+      "Game: Orléans"
+      "Misc: Made by Panda"
+      "Players: Games with expansions that add solo play"
+      "Religious: Monks/Abbots & Monasteries/Abbeys"
+    ]
+    :themes [
+      "Medieval"
+      "Religious"
+      "Travel"
+      "France"
     ]
   }
   {
@@ -1536,6 +2364,33 @@
       "Variable Player Powers"
       "Variable Set-up"
       "Victory Points as a Resource"
+    ]
+    :families [
+      "Category: Combinatorial"
+      "Components: Control Boards"
+      "Components: Map (Continental / National scale)"
+      "Components: Wooden pieces & boards"
+      "Creatures: Dwarves & Gnomes"
+      "Creatures: Mermaids"
+      "Digital Implementations: Apple App Store"
+      "Digital Implementations: Board Game Arena"
+      "Digital Implementations: Google Play"
+      "Digital Implementations: Steam"
+      "Digital Implementations: Tabletopia"
+      "Digital Implementations: Yucata"
+      "Mechanism: Tableau Building"
+      "Misc: BGG Hall of Fame"
+      "Players: Games with expansions that add solo play"
+      "Series: Terra Mystica"
+      "Theme: Witches"
+    ]
+    :themes [
+      "Civilization"
+      "Economic"
+      "Fantasy"
+      "Territory Building"
+      "Dwarves & Gnomes"
+      "Witches"
     ]
   }
   {
@@ -1580,6 +2435,25 @@
       "Turn Order: Role Order"
       "Variable Player Powers"
     ]
+    :families [
+      "Components: 4 x 4 Grids"
+      "Components: Coloured Dice"
+      "Components: Dice with Icons"
+      "Components: Neoprene Mat"
+      "Components: PVC Cards"
+      "Crowdfunding: Kickstarter"
+      "Digital Implementations: Tabletopia"
+      "Game: Too Many Bones"
+      "Players: Games with Solitaire Rules"
+      "Theme: Boss Battle"
+    ]
+    :themes [
+      "Adventure"
+      "Dice"
+      "Fantasy"
+      "Fighting"
+      "Boss Battle"
+    ]
   }
   {
     :id "251247"
@@ -1617,6 +2491,25 @@
       "Variable Player Powers"
       "Variable Set-up"
       "Worker Placement"
+    ]
+    :families [
+      "Components: Control Boards"
+      "Crowdfunding: Kickstarter"
+      "Digital Implementations: Board Game Arena"
+      "Game: Barrage"
+      "Occupation: Architect"
+      "Players: Games with expansions that change player count"
+      "Players: Games with Solitaire Rules"
+      "Theme: Art style – Art Deco"
+      "Theme: Dieselpunk"
+      "Theme: Electricity Generation"
+    ]
+    :themes [
+      "Economic"
+      "Environmental"
+      "Industry / Manufacturing"
+      "Dieselpunk"
+      "Electricity Generation"
     ]
   }
   {
@@ -1663,6 +2556,19 @@
       "Turn Order: Claim Action"
       "Variable Player Powers"
     ]
+    :families [
+      "Components: Clix"
+      "Components: Miniatures"
+      "Components: Multi-Use Cards"
+      "Players: Games with Solitaire Rules"
+      "Setting: Mage Knight"
+    ]
+    :themes [
+      "Adventure"
+      "Exploration"
+      "Fantasy"
+      "Fighting"
+    ]
   }
   {
     :id "266192"
@@ -1699,6 +2605,46 @@
       "Solo / Solitaire Game"
       "Turn Order: Progressive"
     ]
+    :families [
+      "Animals: Birds"
+      "Animals: Crows / Ravens / Magpies"
+      "Animals: Ducks"
+      "Animals: Eagles"
+      "Animals: Geese"
+      "Animals: Owls"
+      "Animals: Turkeys"
+      "Components: Control Boards"
+      "Components: Dice with Icons"
+      "Components: Drop Tower"
+      "Components: Game Trayz Inside"
+      "Digital Implementations: Apple App Store"
+      "Digital Implementations: Board Game Arena"
+      "Digital Implementations: Google Play"
+      "Digital Implementations: Steam"
+      "Digital Implementations: TableTop Simulator Mod (TTS)"
+      "Digital Implementations: Tabletopia"
+      "Game: Wingspan"
+      "Mechanism: Tableau Building"
+      "Misc: Made by Panda"
+      "Misc: Watch It Played How To Videos"
+      "Organizations: Automa Factory"
+      "Players: Games with Solitaire Rules"
+      "Theme: Biology"
+      "Theme: Ecology"
+      "Theme: Nature"
+    ]
+    :themes [
+      "Animals"
+      "Card Game"
+      "Educational"
+      "Environmental"
+      "Birds"
+      "Eagles"
+      "Owls"
+      "Biology"
+      "Ecology"
+      "Nature"
+    ]
   }
   {
     :id "321608"
@@ -1734,6 +2680,23 @@
       "Voting"
       "Worker Placement, Different Worker Types"
     ]
+    :families [
+      "Components:  Meeples"
+      "Crowdfunding: Kickstarter"
+      "Crowdfunding: Spieleschmiede"
+      "Digital Implementations: Board Game Arena"
+      "Digital Implementations: TableTop Simulator Mod (TTS)"
+      "Digital Implementations: Tabletopia"
+      "Game: Hegemony"
+      "Players: Games with expansions that add solo play"
+      "Theme: Labour movement / Workers rights / Unionising"
+    ]
+    :themes [
+      "Economic"
+      "Educational"
+      "Negotiation"
+      "Political"
+    ]
   }
   {
     :id "284378"
@@ -1764,6 +2727,17 @@
       "Solo / Solitaire Game"
       "Variable Phase Order"
       "Worker Placement"
+    ]
+    :families [
+      "Crowdfunding: Kickstarter"
+      "Digital Implementations: Tabletopia"
+      "Game: Kanban"
+      "Misc: Made by Panda"
+      "Theme: Automotive Industry"
+    ]
+    :themes [
+      "Economic"
+      "Industry / Manufacturing"
     ]
   }
   {
@@ -1806,6 +2780,29 @@
       "Tile Placement"
       "Variable Set-up"
     ]
+    :families [
+      "Animals: Apes / Monkeys"
+      "Animals: Cats"
+      "Category: Dungeon Crawler"
+      "Creatures: Dragons"
+      "Creatures: Goblins"
+      "Creatures: Monsters"
+      "Digital Implementations: Dire Wolf Game Room"
+      "Game: Clank!"
+      "Misc: LongPack Games"
+      "Misc: Watch It Played How To Videos"
+      "Players: Games with expansions that add solo play"
+      "Players: Games with expansions that change player count"
+    ]
+    :themes [
+      "Adventure"
+      "Exploration"
+      "Fantasy"
+      "Cats"
+      "Dragons"
+      "Goblins"
+      "Monsters"
+    ]
   }
   {
     :id "521"
@@ -1832,6 +2829,14 @@
     :mechanics [
       "Flicking"
       "Team-Based Game"
+    ]
+    :families [
+      "Components: Wooden pieces & boards"
+      "Mechanism: Finger Flicking Games"
+      "Traditional Games: Crokinole"
+    ]
+    :themes [
+      "Action / Dexterity"
     ]
   }
   {
@@ -1866,6 +2871,24 @@
       "Solo / Solitaire Game"
       "Tags"
       "Variable Player Powers"
+    ]
+    :families [
+      "Authors: J.R.R. Tolkien"
+      "Components:  Meeples"
+      "Components: Dice Cup / Dice Tower / Dice Tray"
+      "Components: Dice with Icons"
+      "Components: Map (Continental / National scale)"
+      "Digital Implementations: Board Game Arena"
+      "Game: Pandemic"
+      "Misc: Made by Panda"
+      "Players: Games with Solitaire Rules"
+      "Theme: Wizards"
+      "Versions & Editions: Versions with IP after the original release"
+    ]
+    :themes [
+      "Fantasy"
+      "Novel-based"
+      "Wizards"
     ]
   }
   {
@@ -1904,6 +2927,23 @@
       "Push Your Luck"
       "Set Collection"
     ]
+    :families [
+      "Components: Map (Continental / National scale)"
+      "Continents: North America"
+      "Country: USA"
+      "Game: Ticket to Ride (Official)"
+      "Mechanism: Campaign Games"
+      "Mechanism: Legacy"
+      "Misc: Made by Panda"
+      "Misc: Watch It Played How To Videos"
+      "Theme: Trains"
+      "Versions & Editions: Legacy Versions of Non-Legacy Games"
+    ]
+    :themes [
+      "American West"
+      "Trains"
+      "USA"
+    ]
   }
   {
     :id "183394"
@@ -1939,6 +2979,27 @@
       "Worker Placement"
       "Worker Placement, Different Worker Types"
     ]
+    :families [
+      "Components: Control Boards"
+      "Components: Meeples (Animal) / Animeeples"
+      "Components: Wooden pieces & boards"
+      "Country: Italy"
+      "Digital Implementations: Apple App Store"
+      "Digital Implementations: Board Game Arena"
+      "Digital Implementations: BoardSpace"
+      "Digital Implementations: Steam"
+      "Digital Implementations: Tabletopia"
+      "Food & Drink: Wine"
+      "Game: Viticulture"
+      "Misc: Made by Panda"
+      "Organizations: Automa Factory"
+      "Players: Games with Solitaire Rules"
+      "Series: Uwe Rosenberg Collection (Feuerland Spiele)"
+    ]
+    :themes [
+      "Economic"
+      "Farming"
+    ]
   }
   {
     :id "324856"
@@ -1971,6 +3032,21 @@
       "Deduction"
       "Scenario / Mission / Campaign Game"
       "Trick-taking"
+    ]
+    :families [
+      "Digital Implementations: Board Game Arena"
+      "Digital Implementations: Tabletopia"
+      "Game: The Crew"
+      "Mechanism: Artificial Player"
+      "Misc: LongPack Games"
+      "Theme: Under the Sea"
+    ]
+    :themes [
+      "Adventure"
+      "Card Game"
+      "Mythology"
+      "Nautical"
+      "Under the Sea"
     ]
   }
   {
@@ -2011,6 +3087,53 @@
       "Variable Set-up"
       "Worker Placement"
     ]
+    :families [
+      "Animals: Badgers"
+      "Animals: Bats"
+      "Animals: Birds"
+      "Animals: Foxes"
+      "Animals: Hedgehogs / Porcupines"
+      "Animals: Lizards"
+      "Animals: Mice"
+      "Animals: Moles"
+      "Animals: Owls"
+      "Animals: Skunks"
+      "Animals: Squirrels / Chipmunks"
+      "Animals: Turtles"
+      "Components: 3-Dimensional (3D)"
+      "Components: Meeples (Animal) / Animeeples"
+      "Components: Wooden pieces & boards"
+      "Crowdfunding: Kickstarter"
+      "Digital Implementations: Apple App Store"
+      "Digital Implementations: Dire Wolf Game Room"
+      "Digital Implementations: Google Play"
+      "Digital Implementations: Steam"
+      "Digital Implementations: TableTop Simulator Mod (TTS)"
+      "Digital Implementations: Tabletopia"
+      "Game: Everdell"
+      "Mechanism: Tableau Building"
+      "Misc: DIZED Tutorial"
+      "Misc: LongPack Games"
+      "Misc: Watch It Played How To Videos"
+      "Players: Games with expansions that change player count"
+      "Players: Games with Solitaire Rules"
+      "Theme: Anthropomorphic Animals"
+      "Theme: Nature"
+      "Theme: Trees and Forests"
+    ]
+    :themes [
+      "Animals"
+      "Card Game"
+      "City Building"
+      "Fantasy"
+      "Birds"
+      "Foxes"
+      "Mice"
+      "Owls"
+      "Turtles"
+      "Anthropomorphic Animals"
+      "Nature"
+    ]
   }
   {
     :id "366013"
@@ -2049,6 +3172,20 @@
       "Track Movement"
       "Variable Set-up"
     ]
+    :families [
+      "Game: Heat – Pedal to the Metal"
+      "Digital Implementations: Board Game Arena"
+      "Misc: Watch It Played How To Videos"
+      "Players: Games with Solitaire Rules"
+      "Sports: Auto Racing"
+      "Sports: Formula 1"
+      "Theme: Retro"
+    ]
+    :themes [
+      "Racing"
+      "Sports"
+      "Retro"
+    ]
   }
   {
     :id "414317"
@@ -2084,6 +3221,20 @@
       "Solo / Solitaire Game"
       "Tile Placement"
       "Variable Player Powers"
+    ]
+    :families [
+      "Components: Scoring pad"
+      "Digital Implementations: Board Game Arena"
+      "Digital Implementations: TableTop Simulator Mod (TTS)"
+      "Misc: LongPack Games"
+      "Theme: Nature"
+    ]
+    :themes [
+      "Abstract Strategy"
+      "Animals"
+      "Environmental"
+      "Puzzle"
+      "Nature"
     ]
   }
   {
@@ -2126,6 +3277,22 @@
       "Variable Player Powers"
       "Variable Set-up"
     ]
+    :families [
+      "Collectible: Living Card Game (Fantasy Flight Games)"
+      "Comic Books: Marvel Universe"
+      "Game: Marvel Champions – The Card Game"
+      "Mechanism: Tableau Building"
+      "Players: Games with Solitaire Rules"
+      "Theme: Boss Battle"
+      "Theme: Superheroes"
+    ]
+    :themes [
+      "Card Game"
+      "Collectible Components"
+      "Comic Book / Strip"
+      "Fighting"
+      "Boss Battle"
+    ]
   }
   {
     :id "247763"
@@ -2163,6 +3330,21 @@
       "Turn Order: Stat-Based"
       "Worker Placement"
     ]
+    :families [
+      "Digital Implementations: TableTop Simulator Mod (TTS)"
+      "Digital Implementations: Yucata"
+      "Mechanism: Tableau Building"
+      "Players: Games with Solitaire Rules"
+      "Theme: Under the Sea"
+    ]
+    :themes [
+      "Card Game"
+      "City Building"
+      "Industry / Manufacturing"
+      "Nautical"
+      "Science Fiction"
+      "Under the Sea"
+    ]
   }
   {
     :id "175914"
@@ -2197,6 +3379,32 @@
       "Simultaneous Action Selection"
       "Tech Trees / Tech Tracks"
       "Victory Points as a Resource"
+    ]
+    :families [
+      "Components: Map (City Scale)"
+      "Crowdfunding: Gamefound"
+      "Decades: The 1950's"
+      "Digital Implementations: Boardgamecore"
+      "Digital Implementations: Online Board Gamers"
+      "Food & Drink: Beer"
+      "Food & Drink: Burgers"
+      "Food & Drink: Pizza"
+      "Food & Drink: Sausages / Hot Dogs"
+      "Food & Drink: Soda Pop / Soft Drinks"
+      "Mechanism: Tableau Building"
+      "Misc: LongPack Games"
+      "Misc: Made by Panda"
+      "Theme: Business/Management"
+      "Theme: Food / Cooking"
+      "Theme: Pub, Bars, Bistros..."
+      "Theme: Restaurant/Café"
+      "Theme: Retro"
+    ]
+    :themes [
+      "Economic"
+      "Industry / Manufacturing"
+      "Food / Cooking"
+      "Retro"
     ]
   }
   {
@@ -2235,6 +3443,32 @@
       "Scenario / Mission / Campaign Game"
       "Solo / Solitaire Game"
       "Variable Player Powers"
+    ]
+    :families [
+      "Category: Dungeon Crawler"
+      "Components: Dice with Icons"
+      "Components: Miniatures"
+      "Country: USA"
+      "Creatures: Monsters"
+      "Crowdfunding: Kickstarter"
+      "Digital Implementations: TableTop Simulator Mod (TTS)"
+      "Game: Cthulhu: Death may Die"
+      "Misc: DIZED Tutorial"
+      "Players: Games with Solitaire Rules"
+      "Region: New England (USA)"
+      "Theme: Boss Battle"
+      "Theme: Cthulhu Mythos"
+    ]
+    :themes [
+      "Fantasy"
+      "Fighting"
+      "Horror"
+      "Miniatures"
+      "Novel-based"
+      "USA"
+      "Monsters"
+      "Boss Battle"
+      "Cthulhu Mythos"
     ]
   }
   {
@@ -2279,6 +3513,33 @@
       "Tags"
       "Take That"
     ]
+    :families [
+      "Components: Cloth Boards"
+      "Components: Wooden pieces & boards"
+      "Country: Afghanistan"
+      "Country: India"
+      "Country: United Kingdom"
+      "Crowdfunding: Kickstarter"
+      "Digital Implementations: Board Game Arena"
+      "Digital Implementations: Rally the Troops"
+      "Game: Pax Pamir"
+      "History: Anglo-Afghan Wars"
+      "Mechanism: Artificial Player"
+      "Mechanism: Tableau Building"
+      "Misc: Made by Panda"
+      "Players: Games with Solitaire Rules"
+      "Series: Pax"
+      "Theme: Colonial"
+    ]
+    :themes [
+      "Economic"
+      "Educational"
+      "Negotiation"
+      "Political"
+      "Post-Napoleonic"
+      "United Kingdom"
+      "Colonial"
+    ]
   }
   {
     :id "383179"
@@ -2318,6 +3579,18 @@
       "Variable Set-up"
       "Victory Points as a Resource"
     ]
+    :families [
+      "Category: Combinatorial"
+      "Components: Control Boards"
+      "Digital Implementations: Board Game Arena"
+      "Series: Terra Mystica"
+    ]
+    :themes [
+      "Civilization"
+      "Economic"
+      "Fantasy"
+      "Territory Building"
+    ]
   }
   {
     :id "3076"
@@ -2351,6 +3624,23 @@
       "Increase Value of Unchosen Resources"
       "Turn Order: Progressive"
       "Variable Phase Order"
+    ]
+    :families [
+      "Components: Wooden pieces & boards"
+      "Country: Puerto Rico"
+      "Digital Implementations: Board Game Arena"
+      "Digital Implementations: BrettspielWelt"
+      "Game: Puerto Rico"
+      "Mechanism: Tableau Building"
+      "Misc: Dice Tower Hall of Fame"
+      "Series: Alea Big Box"
+      "Theme: Colonial"
+    ]
+    :themes [
+      "City Building"
+      "Economic"
+      "Farming"
+      "Colonial"
     ]
   }
   {
@@ -2394,6 +3684,27 @@
       "Variable Phase Order"
       "Worker Placement"
     ]
+    :families [
+      "Crowdfunding: Kickstarter"
+      "Digital Implementations: Tabletopia"
+      "Game: On Mars"
+      "Misc: Made by Panda"
+      "Players: Games with Solitaire Rules"
+      "Space: Colonization / Extraterrestrial Colonisation"
+      "Space: Earth's Solar System"
+      "Space: Mars"
+    ]
+    :themes [
+      "City Building"
+      "Economic"
+      "Exploration"
+      "Science Fiction"
+      "Space Exploration"
+      "Territory Building"
+      "Colonization / Extraterrestrial Colonisation"
+      "Earth's Solar System"
+      "Mars"
+    ]
   }
   {
     :id "314040"
@@ -2430,6 +3741,33 @@
       "Tags"
       "Trading"
       "Variable Player Powers"
+    ]
+    :families [
+      "Components: Map (Global Scale)"
+      "Decades: The 1960's"
+      "Digital Implementations: Tabletopia"
+      "Game: Pandemic"
+      "History: Cold War"
+      "Mechanism: Campaign Games"
+      "Mechanism: Legacy"
+      "Medical: Diseases"
+      "Misc: Limited Replayability"
+      "Misc: Made by Panda"
+      "Misc: Watch It Played How To Videos"
+      "Occupation: Medic / Doctor / Nurses"
+      "Occupation: Researcher / Scientist"
+      "Theme: Alternate History"
+      "Theme: Retro"
+      "Versions & Editions: Legacy Versions of Non-Legacy Games"
+    ]
+    :themes [
+      "Medical"
+      "Spies / Secret Agents"
+      "Cold War"
+      "Medic / Doctor / Nurses"
+      "Researcher / Scientist"
+      "Alternate History"
+      "Retro"
     ]
   }
   {
@@ -2469,6 +3807,18 @@
       "Traitor Game"
       "Variable Player Powers"
       "Voting"
+    ]
+    :families [
+      "Components: Game Box Used In Play"
+      "Crowdfunding: Kickstarter"
+      "Game: Werewolf / Mafia"
+      "Misc: Made by Panda"
+    ]
+    :themes [
+      "Bluffing"
+      "Deduction"
+      "Murder / Mystery"
+      "Party Game"
     ]
   }
   {
@@ -2510,6 +3860,42 @@
       "Tech Trees / Tech Tracks"
       "Variable Set-up"
     ]
+    :families [
+      "Animals: Coral / Jellyfish / Anemones"
+      "Animals: Dolphins"
+      "Animals: Sharks"
+      "Animals: Turtles"
+      "Animals: Whales"
+      "Components: Scoring pad"
+      "Crowdfunding: Gamefound"
+      "Crowdfunding: Kickstarter"
+      "Game: Endeavor"
+      "Game: Endeavor Deep Sea"
+      "Occupation: Engineer"
+      "Occupation: Researcher / Scientist"
+      "Players: Games with expansions that change player count"
+      "Players: Games with Solitaire Rules"
+      "Theme: Biology"
+      "Theme: Ecology"
+      "Theme: Environmental Protection / Degradation / Pollution"
+      "Theme: Science"
+      "Theme: Sealife, Seas, and Oceans"
+      "Theme: Submarines"
+      "Theme: Under the Sea"
+    ]
+    :themes [
+      "Environmental"
+      "Exploration"
+      "Nautical"
+      "Turtles"
+      "Engineer"
+      "Researcher / Scientist"
+      "Biology"
+      "Ecology"
+      "Environmental Protection / Degradation / Pollution"
+      "Science"
+      "Under the Sea"
+    ]
   }
   {
     :id "295947"
@@ -2545,6 +3931,39 @@
       "Tile Placement"
       "Variable Set-up"
     ]
+    :families [
+      "Animals: Bears"
+      "Animals: Eagles"
+      "Animals: Fish / Fishes"
+      "Animals: Foxes"
+      "Animals: Moose / Elk"
+      "Components: Hexagonal Tiles"
+      "Components: Scoring pad"
+      "Components: Wooden pieces & boards"
+      "Continents: North America"
+      "Crowdfunding: Kickstarter"
+      "Digital Implementations: Apple App Store"
+      "Digital Implementations: Dire Wolf Game Room"
+      "Digital Implementations: Google Play"
+      "Digital Implementations: Steam"
+      "Digital Implementations: Tabletopia"
+      "Players: Games with expansions that change player count"
+      "Players: Games with Solitaire Rules"
+      "Series: Cascadia"
+      "States: Washington"
+      "Theme: Ecology"
+      "Theme: Nature"
+    ]
+    :themes [
+      "Animals"
+      "Environmental"
+      "Eagles"
+      "Fish / Fishes"
+      "Foxes"
+      "Moose / Elk"
+      "Ecology"
+      "Nature"
+    ]
   }
   {
     :id "102794"
@@ -2578,6 +3997,35 @@
       "Tile Placement"
       "Turn Order: Claim Action"
       "Worker Placement"
+    ]
+    :families [
+      "Animals: Cattle / Cows"
+      "Animals: Dogs"
+      "Animals: Donkeys"
+      "Animals: Sheep"
+      "Animals: Wild boar"
+      "Components: Gems/Crystals"
+      "Components: Meeples (Animal) / Animeeples"
+      "Components: Wooden pieces & boards"
+      "Digital Implementations: Apple App Store"
+      "Digital Implementations: Board Game Arena"
+      "Digital Implementations: Google Play"
+      "Digital Implementations: Steam"
+      "Game: Caverna (Uwe Rosenberg)"
+      "Mechanism: Worker Placement with an Expandable Workforce"
+      "Mechanism: Worker Placement with Upgradeable Workers"
+      "Players: Games with Solitaire Rules"
+      "Series: Harvest (Uwe Rosenberg)"
+      "Theme: Mining"
+    ]
+    :themes [
+      "Animals"
+      "Economic"
+      "Fantasy"
+      "Farming"
+      "Cattle / Cows"
+      "Sheep"
+      "Wild boar"
     ]
   }
   {
@@ -2621,6 +4069,27 @@
       "Worker Placement"
       "Worker Placement, Different Worker Types"
     ]
+    :families [
+      "Components: Miniatures"
+      "Components: Scoring pad"
+      "Components: Tarot-Sized Cards"
+      "Crowdfunding: Kickstarter"
+      "Digital Implementations: Board Game Arena"
+      "Digital Implementations: Tabletopia"
+      "Digital Implementations: Yucata"
+      "Game: Anachrony"
+      "Mechanism: Tableau Building"
+      "Mechanism: Worker Placement with an Expandable Workforce"
+      "Misc: Made by Panda"
+      "Players: Games with Solitaire Rules"
+      "Theme: Post-Apocalyptic"
+      "Theme: Time Travel"
+    ]
+    :themes [
+      "Economic"
+      "Science Fiction"
+      "Post-Apocalyptic"
+    ]
   }
   {
     :id "31260"
@@ -2654,6 +4123,35 @@
       "Solo / Solitaire Game"
       "Turn Order: Claim Action"
       "Worker Placement"
+    ]
+    :families [
+      "Animals: Cattle / Cows"
+      "Animals: Horses"
+      "Animals: Pigs"
+      "Animals: Sheep"
+      "Components: Meeples (Animal) / Animeeples"
+      "Components: Wooden pieces & boards"
+      "Digital Implementations: Board Game Arena"
+      "Digital Implementations: Boiteajeux"
+      "Game: Agricola"
+      "Mechanism: Tableau Building"
+      "Mechanism: Worker Placement with an Expandable Workforce"
+      "Misc: BGG Hall of Fame"
+      "Misc: Dice Tower Hall of Fame"
+      "Occupation: Farmer"
+      "Players: Games with Solitaire Rules"
+      "Series: Harvest (Uwe Rosenberg)"
+      "Theme: Food / Cooking"
+    ]
+    :themes [
+      "Animals"
+      "Economic"
+      "Farming"
+      "Cattle / Cows"
+      "Pigs"
+      "Sheep"
+      "Farmer"
+      "Food / Cooking"
     ]
   }
   {
@@ -2703,6 +4201,27 @@
       "Storytelling"
       "Variable Player Powers"
     ]
+    :families [
+      "Category: Dungeon Crawler"
+      "Components: Miniatures"
+      "Components: Standees"
+      "Crowdfunding: Kickstarter"
+      "Mechanism: Campaign Games"
+      "Players: Games with Solitaire Rules"
+      "Theme: Boss Battle"
+    ]
+    :themes [
+      "Adventure"
+      "Card Game"
+      "Dice"
+      "Exploration"
+      "Fantasy"
+      "Fighting"
+      "Miniatures"
+      "Mythology"
+      "Puzzle"
+      "Boss Battle"
+    ]
   }
   {
     :id "182874"
@@ -2737,6 +4256,23 @@
       "Turn Order: Progressive"
       "Variable Set-up"
     ]
+    :families [
+      "Cities: Vienna (Austria)"
+      "Country: Austria"
+      "Crowdfunding: Wspieram"
+      "Digital Implementations: Yucata"
+      "Game: Grand Austria Hotel"
+      "Mechanism: Dice Drafting"
+      "Players: Games with expansions that add solo play"
+      "Theme: Food / Cooking"
+      "Theme: Hotels, Inns, Lodgings"
+    ]
+    :themes [
+      "Economic"
+      "Austria"
+      "Food / Cooking"
+      "Hotels, Inns, Lodgings"
+    ]
   }
   {
     :id "231733"
@@ -2767,6 +4303,25 @@
       "Hand Management"
       "Solo / Solitaire Game"
       "Worker Placement"
+    ]
+    :families [
+      "Components:  Meeples"
+      "Country: England"
+      "Crowdfunding: Kickstarter"
+      "Digital Implementations: Board Game Arena"
+      "Game: Obsession"
+      "History: Regency Era"
+      "Mechanism: Tableau Building"
+      "Misc: Made by Panda"
+      "Players: Games with expansions that change player count"
+      "Players: Games with Solitaire Rules"
+      "Theme: Love / Romance"
+    ]
+    :themes [
+      "Post-Napoleonic"
+      "England"
+      "Regency Era"
+      "Love / Romance"
     ]
   }
   {
@@ -2809,6 +4364,33 @@
       "Take That"
       "Turn Order: Progressive"
     ]
+    :families [
+      "Animals: Wild boar"
+      "Components: Control Boards"
+      "Components: Dynamic Event Boards"
+      "Components: Map (Continental / National scale)"
+      "Components: Miniatures"
+      "Creatures: Monsters"
+      "Crowdfunding: Kickstarter"
+      "Digital Implementations: Board Game Arena"
+      "Digital Implementations: Steam"
+      "Digital Implementations: TableTop Simulator Mod (TTS)"
+      "Game: Blood Rage"
+      "Misc: DIZED Tutorial"
+      "Misc: Watch It Played How To Videos"
+      "Mythology: Norse"
+      "Players: Games with expansions that change player count"
+      "Theme: Vikings"
+    ]
+    :themes [
+      "Fantasy"
+      "Fighting"
+      "Miniatures"
+      "Mythology"
+      "Wild boar"
+      "Monsters"
+      "Vikings"
+    ]
   }
   {
     :id "161533"
@@ -2844,6 +4426,25 @@
       "Set Collection"
       "Solo / Solitaire Game"
       "Tile Placement"
+    ]
+    :families [
+      "Cities: Lisbon (Portugal)"
+      "Components: Multi-Use Cards"
+      "Country: Portugal"
+      "Crowdfunding: Giochistarter"
+      "Crowdfunding: Kickstarter"
+      "Crowdfunding: Spieleschmiede"
+      "Digital Implementations: Tabletopia"
+      "Misc: Made by Panda"
+      "Players: Games with Solitaire Rules"
+      "Theme: Earthquakes"
+    ]
+    :themes [
+      "Age of Reason"
+      "City Building"
+      "Economic"
+      "Industry / Manufacturing"
+      "Political"
     ]
   }
   {
@@ -2889,6 +4490,22 @@
       "Worker Placement"
       "Worker Placement with Dice Workers"
     ]
+    :families [
+      "Components: Coloured Dice"
+      "Components: Control Boards"
+      "Country: Japan"
+      "Digital Implementations: Board Game Arena"
+      "Digital Implementations: Tabletopia"
+      "Digital Implementations: Yucata"
+      "Mechanism: Dice Drafting"
+      "Series: Small Box Euros (Devir)"
+      "Theme: Samurai"
+    ]
+    :themes [
+      "Dice"
+      "Economic"
+      "Medieval"
+    ]
   }
   {
     :id "380607"
@@ -2925,6 +4542,24 @@
       "Solo / Solitaire Game"
       "Track Movement"
       "Variable Set-up"
+    ]
+    :families [
+      "Animals: Sheep"
+      "Components: Control Boards"
+      "Country: New Zealand"
+      "Game: Great Western Trail"
+      "Occupation: Farmer"
+      "Players: Games with Solitaire Rules"
+      "Theme: Colonial"
+    ]
+    :themes [
+      "Animals"
+      "Economic"
+      "Farming"
+      "Industry / Manufacturing"
+      "Sheep"
+      "Farmer"
+      "Colonial"
     ]
   }
   {
@@ -2963,6 +4598,22 @@
       "Modular Board"
       "Solo / Solitaire Game"
       "Variable Player Powers"
+    ]
+    :families [
+      "Components: Game Trayz Inside"
+      "Components: Hexagonal Tiles"
+      "Components: Map (Interplanetary or Interstellar scale)"
+      "Components: Miniatures"
+      "Crowdfunding: Kickstarter"
+      "Digital Implementations: TableTop Simulator Mod (TTS)"
+      "Mechanism: 4X"
+      "Misc: Made by Panda"
+    ]
+    :themes [
+      "Civilization"
+      "Economic"
+      "Science Fiction"
+      "Space Exploration"
     ]
   }
   {
@@ -3004,6 +4655,29 @@
       "Trading"
       "Variable Player Powers"
     ]
+    :families [
+      "Components: Map (Global Scale)"
+      "Game: Pandemic"
+      "Mechanism: Campaign Games"
+      "Mechanism: Legacy"
+      "Medical: Diseases"
+      "Misc: Limited Replayability"
+      "Misc: Made by Panda"
+      "Occupation: Medic / Doctor / Nurses"
+      "Occupation: Researcher / Scientist"
+      "Theme: Post-Apocalyptic"
+      "Versions & Editions: Legacy Versions of Non-Legacy Games"
+      "Versions & Editions: Sequels"
+    ]
+    :themes [
+      "Environmental"
+      "Exploration"
+      "Medical"
+      "Science Fiction"
+      "Medic / Doctor / Nurses"
+      "Researcher / Scientist"
+      "Post-Apocalyptic"
+    ]
   }
   {
     :id "2651"
@@ -3037,6 +4711,31 @@
       "Network and Route Building"
       "Turn Order: Stat-Based"
       "Variable Set-up"
+    ]
+    :families [
+      "Components: Map (Continental / National scale)"
+      "Components: Wooden pieces & boards"
+      "Country: Germany"
+      "Country: USA"
+      "Decades: The 2000's"
+      "Digital Implementations: Apple App Store"
+      "Digital Implementations: BrettspielWelt"
+      "Digital Implementations: Google Play"
+      "Digital Implementations: Steam"
+      "Game: Power Grid"
+      "Mechanism: Tableau Building"
+      "Misc: BGG Hall of Fame"
+      "Misc: Dice Tower Hall of Fame"
+      "Occupation: Engineer"
+      "Theme: Electricity Generation"
+    ]
+    :themes [
+      "Economic"
+      "Industry / Manufacturing"
+      "Germany"
+      "USA"
+      "Engineer"
+      "Electricity Generation"
     ]
   }
   {
@@ -3073,6 +4772,28 @@
       "Track Movement"
       "Turn Order: Claim Action"
       "Worker Placement"
+    ]
+    :families [
+      "Components: Calendars"
+      "Components: Gears"
+      "Country: Guatemala"
+      "Country: Mexico"
+      "Digital Implementations: Board Game Arena"
+      "Digital Implementations: Boiteajeux"
+      "Game: Tzolk'in – The Mayan Calendar"
+      "Players: Games with expansions that change player count"
+      "Series: T games (Daniele Tascini)"
+      "Theme: Mayans"
+      "Theme: Native Americans / First Peoples"
+      "Theme: Tropical"
+    ]
+    :themes [
+      "Ancient"
+      "Civilization"
+      "Economic"
+      "Farming"
+      "Mythology"
+      "Tropical"
     ]
   }
   {
@@ -3111,6 +4832,30 @@
       "Turn Order: Pass Order"
       "Variable Player Powers"
     ]
+    :families [
+      "Animals: Cattle / Cows"
+      "Animals: Sheep"
+      "Components: Control Boards"
+      "Components: Wooden pieces & boards"
+      "Country: Scotland"
+      "Crowdfunding: Kickstarter"
+      "Crowdfunding: zagramw.to"
+      "Digital Implementations: Board Game Arena"
+      "Digital Implementations: TableTop Simulator Mod (TTS)"
+      "Digital Implementations: Tabletopia"
+      "Food & Drink: Cheese"
+      "Food & Drink: Liquor / Cocktails"
+      "Game: Clans of Caledonia"
+      "Misc: Made by Panda"
+      "Players: Games with Solitaire Rules"
+    ]
+    :themes [
+      "Economic"
+      "Farming"
+      "Industry / Manufacturing"
+      "Cattle / Cows"
+      "Sheep"
+    ]
   }
   {
     :id "255984"
@@ -3148,6 +4893,29 @@
       "Scenario / Mission / Campaign Game"
       "Solo / Solitaire Game"
       "Storytelling"
+    ]
+    :families [
+      "Components: Book as Board"
+      "Components: Forteller Audio Narration"
+      "Components: Map (City Scale)"
+      "Components: Official Music Soundtrack"
+      "Crowdfunding: Kickstarter"
+      "Crowdfunding: Wspieram"
+      "Decades: The 1920's"
+      "Game: Sleeping Gods"
+      "Mechanism: Campaign Games"
+      "Misc: Limited Replayability"
+      "Misc: Made by Panda"
+      "Misc: Watch It Played How To Videos"
+      "Players: Games with Solitaire Rules"
+      "Setting: The Wandering World"
+    ]
+    :themes [
+      "Adventure"
+      "Exploration"
+      "Fantasy"
+      "Fighting"
+      "Nautical"
     ]
   }
   {
@@ -3196,6 +4964,33 @@
       "Traitor Game"
       "Variable Player Powers"
     ]
+    :families [
+      "Category: Dungeon Crawler"
+      "Components: Dice with Icons"
+      "Components: Digital Hybrid – App/Website Required"
+      "Components: Miniatures"
+      "Components: Polyhedral (not D6) dice"
+      "Game: Mansions of Madness (Second Edition)"
+      "Players: Games with Solitaire Rules"
+      "Series: Arkham Horror Files (Fantasy Flight Games)"
+      "Series: Mansions of Madness"
+      "Theme: Cthulhu Mythos"
+      "Theme: Mad Science / Mad Scientist"
+      "Theme: Spooky Old Houses"
+    ]
+    :themes [
+      "Adventure"
+      "Exploration"
+      "Fantasy"
+      "Fighting"
+      "Horror"
+      "Miniatures"
+      "Murder / Mystery"
+      "Mythology"
+      "Novel-based"
+      "Puzzle"
+      "Cthulhu Mythos"
+    ]
   }
   {
     :id "413246"
@@ -3228,6 +5023,13 @@
       "Real-Time"
       "Scenario / Mission / Campaign Game"
       "Sudden Death Ending"
+    ]
+    :families [
+      "Digital Implementations: TableTop Simulator Mod (TTS)"
+      "Mechanism: Deduction – Blind Man's Buff"
+    ]
+    :themes [
+      "Deduction"
     ]
   }
   {
@@ -3266,6 +5068,23 @@
       "Track Movement"
       "Variable Set-up"
     ]
+    :families [
+      "Components: Dice with Icons"
+      "Components: Draw Bag"
+      "Components: Gems/Crystals"
+      "Country: Germany"
+      "Digital Implementations: TableTop Simulator Mod (TTS)"
+      "Digital Implementations: Tabletopia"
+      "Game: The Quacks of Quedlinburg"
+      "Misc: Watch It Played How To Videos"
+      "Players: Games with expansions that change player count"
+      "Theme: Witches"
+    ]
+    :themes [
+      "Fantasy"
+      "Germany"
+      "Witches"
+    ]
   }
   {
     :id "266810"
@@ -3297,6 +5116,21 @@
       "Solo / Solitaire Game"
       "Worker Placement"
       "Worker Placement, Different Worker Types"
+    ]
+    :families [
+      "Components: Control Boards"
+      "Crowdfunding: Kickstarter"
+      "Digital Implementations: Board Game Arena"
+      "Digital Implementations: Tabletopia"
+      "History: Francia"
+      "Mechanism: Tableau Building"
+      "Players: Games with Solitaire Rules"
+      "Series: Medieval Trilogies (Garphill Games)"
+      "Series: The West Kingdom Trilogy (Garphill Games)"
+    ]
+    :themes [
+      "Medieval"
+      "Francia"
     ]
   }
   {
@@ -3332,6 +5166,22 @@
       "Ownership"
       "Solo / Solitaire Game"
       "Worker Placement"
+    ]
+    :families [
+      "Cities: Le Havre (France)"
+      "Country: France"
+      "Digital Implementations: Apple App Store"
+      "Game: Le Havre"
+      "Players: Games with Solitaire Rules"
+      "Region: Normandy (France)"
+      "Series: Harvest (Uwe Rosenberg)"
+    ]
+    :themes [
+      "City Building"
+      "Economic"
+      "Industry / Manufacturing"
+      "Nautical"
+      "France"
     ]
   }
   {
@@ -3371,6 +5221,31 @@
       "Turn Order: Claim Action"
       "Variable Player Powers"
     ]
+    :families [
+      "Animals: Cattle / Cows"
+      "Animals: Pigs"
+      "Animals: Sheep"
+      "Components: Meeples (Animal) / Animeeples"
+      "Components: Wooden pieces & boards"
+      "Digital Implementations: Board Game Arena"
+      "Game: Agricola"
+      "Mechanism: Tableau Building"
+      "Occupation: Farmer"
+      "Players: Games with expansions that change player count"
+      "Players: Games with Solitaire Rules"
+      "Series: Harvest (Uwe Rosenberg)"
+      "Theme: Food / Cooking"
+    ]
+    :themes [
+      "Animals"
+      "Economic"
+      "Farming"
+      "Cattle / Cows"
+      "Pigs"
+      "Sheep"
+      "Farmer"
+      "Food / Cooking"
+    ]
   }
   {
     :id "124742"
@@ -3407,6 +5282,23 @@
       "Take That"
       "Variable Player Powers"
     ]
+    :families [
+      "Category: Two-Player Fighting Games"
+      "Collectible: Living Card Game (Fantasy Flight Games)"
+      "Components: Customizable"
+      "Digital Implementations: VASSAL"
+      "Game: Android – Netrunner (LCG)"
+      "Players: Two-Player Only Games"
+      "Setting: Android"
+      "Theme: Cyberpunk"
+      "Theme: Hackers"
+    ]
+    :themes [
+      "Bluffing"
+      "Card Game"
+      "Collectible Components"
+      "Science Fiction"
+    ]
   }
   {
     :id "125153"
@@ -3442,6 +5334,24 @@
       "Victory Points as a Resource"
       "Worker Placement"
       "Worker Placement, Different Worker Types"
+    ]
+    :families [
+      "Crowdfunding: Giochistarter"
+      "Crowdfunding: Kickstarter"
+      "Crowdfunding: Spieleschmiede"
+      "Digital Implementations: Tabletopia"
+      "Game: The Gallerist"
+      "Misc: Made by Panda"
+      "Players: Games with Solitaire Rules"
+      "Theme: Art"
+      "Theme: Fine Art and Art Museums"
+      "Theme: Painting / Paintings"
+    ]
+    :themes [
+      "Economic"
+      "Art"
+      "Fine Art and Art Museums"
+      "Painting / Paintings"
     ]
   }
   {
@@ -3488,6 +5398,27 @@
       "Team-Based Game"
       "Variable Player Powers"
     ]
+    :families [
+      "Category: Dungeon Crawler"
+      "Components: Dice with Icons"
+      "Components: Miniatures"
+      "Creatures: Aliens / Extraterrestrials"
+      "Game: Star Wars Imperial Assault"
+      "Mechanism: Campaign Games"
+      "Movies: Star Wars"
+      "Players: Games with Solitaire Rules"
+      "Players: One versus Many"
+    ]
+    :themes [
+      "Adventure"
+      "Exploration"
+      "Fighting"
+      "Miniatures"
+      "Movies / TV / Radio theme"
+      "Science Fiction"
+      "Wargame"
+      "Aliens / Extraterrestrials"
+    ]
   }
   {
     :id "366161"
@@ -3521,6 +5452,27 @@
       "Push Your Luck"
       "Set Collection"
       "Solo / Solitaire Game"
+    ]
+    :families [
+      "Animals: Birds"
+      "Continents: Asia"
+      "Digital Implementations: Tabletopia"
+      "Game: Wingspan"
+      "Mechanism: Tableau Building"
+      "Misc: Watch It Played How To Videos"
+      "Organizations: Automa Factory"
+      "Players: Expansions Changing Player Count"
+      "Players: Games with Solitaire Rules"
+      "Players: Two-Player Only Games"
+      "Theme: Nature"
+      "Versions & Editions: Two-Player Versions of More-Player Games"
+    ]
+    :themes [
+      "Animals"
+      "Economic"
+      "Educational"
+      "Birds"
+      "Nature"
     ]
   }
   {
@@ -3558,6 +5510,27 @@
       "Variable Set-up"
       "Worker Placement"
       "Worker Placement, Different Worker Types"
+    ]
+    :families [
+      "Components: Official Music Soundtrack"
+      "Crowdfunding: Kickstarter"
+      "Digital Implementations: Board Game Arena"
+      "Digital Implementations: TableTop Simulator Mod (TTS)"
+      "Historical Figures: Charles Darwin"
+      "Islands: Galápagos (Ecuador)"
+      "Mechanism: Worker Placement with Upgradeable Workers"
+      "Occupation: Researcher / Scientist"
+      "Series: 30 Journeys (Thundergryph)"
+      "Theme: Biology"
+      "Theme: Evolution"
+      "Theme: Science"
+    ]
+    :themes [
+      "Exploration"
+      "Travel"
+      "Researcher / Scientist"
+      "Biology"
+      "Science"
     ]
   }
   {
@@ -3598,6 +5571,21 @@
       "Tech Trees / Tech Tracks"
       "Variable Player Powers"
     ]
+    :families [
+      "Components: Multi-Use Cards"
+      "Digital Implementations: Board Game Arena"
+      "Game: Revive"
+      "Mechanism: Campaign Games"
+      "Mechanism: Tableau Building"
+      "Theme: Post-Apocalyptic"
+    ]
+    :themes [
+      "Civilization"
+      "Exploration"
+      "Industry / Manufacturing"
+      "Science Fiction"
+      "Post-Apocalyptic"
+    ]
   }
   {
     :id "277659"
@@ -3632,6 +5620,23 @@
       "Solo / Solitaire Game"
       "Variable Player Powers"
       "Variable Set-up"
+    ]
+    :families [
+      "Components: Game Box Used In Play"
+      "Containers: Video Tape Boxes"
+      "Creatures: Krampus"
+      "Crowdfunding: Kickstarter"
+      "Game: Final Girl"
+      "Misc: LongPack Games"
+      "Misc: Watch It Played How To Videos"
+      "Movies: Horror Movies"
+      "Players: Solitaire Only Games"
+      "Theme: Survival"
+    ]
+    :themes [
+      "Card Game"
+      "Fantasy"
+      "Horror"
     ]
   }
   {
@@ -3677,6 +5682,26 @@
       "Track Movement"
       "Variable Set-up"
     ]
+    :families [
+      "Cities: Maracaibo (Venezuela)"
+      "Components: Control Boards"
+      "Components: Map (Continental / National scale)"
+      "Components: Multi-Use Cards"
+      "Digital Implementations: Board Game Arena"
+      "Digital Implementations: Google Play"
+      "Game: Maracaibo"
+      "Mechanism: Tableau Building"
+      "Players: Games with Solitaire Rules"
+      "Region: Caribbean Sea"
+      "Theme: Colonial"
+    ]
+    :themes [
+      "Economic"
+      "Exploration"
+      "Nautical"
+      "Pirates"
+      "Colonial"
+    ]
   }
   {
     :id "28143"
@@ -3713,6 +5738,27 @@
       "Simultaneous Action Selection"
       "Tags"
       "Variable Phase Order"
+    ]
+    :families [
+      "Components: Multi-Use Cards"
+      "Digital Implementations: Apple App Store"
+      "Digital Implementations: Board Game Arena"
+      "Digital Implementations: Google Play"
+      "Digital Implementations: Steam"
+      "Game: Race for the Galaxy"
+      "Mechanism: Tableau Building"
+      "Misc: BGG Hall of Fame"
+      "Misc: Dice Tower Hall of Fame"
+      "Misc: Made by Panda"
+      "Players: Games with expansions that add solo play"
+      "Players: Games with expansions that change player count"
+    ]
+    :themes [
+      "Card Game"
+      "Civilization"
+      "Economic"
+      "Science Fiction"
+      "Space Exploration"
     ]
   }
   {
@@ -3754,6 +5800,24 @@
       "Programmed Movement"
       "Role Playing"
       "Variable Player Powers"
+    ]
+    :families [
+      "Components: Game Trayz Inside"
+      "Components: Miniatures"
+      "Components: Official Music Soundtrack"
+      "Components: Sand Timers"
+      "Components: Standees"
+      "Mechanism: Campaign Games"
+      "Misc: Made by Panda"
+      "Misc: Watch It Played How To Videos"
+      "Theme: Robots"
+      "Theme: Teaching Programming"
+    ]
+    :themes [
+      "Fantasy"
+      "Fighting"
+      "Miniatures"
+      "Video Game Theme"
     ]
   }
   {
@@ -3802,6 +5866,27 @@
       "Worker Placement"
       "Worker Placement, Different Worker Types"
     ]
+    :families [
+      "Crowdfunding: Kickstarter"
+      "Digital Implementations: Board Game Arena"
+      "Digital Implementations: TableTop Simulator Mod (TTS)"
+      "Game: Galactic Cruise"
+      "Misc: GettingGames Tutorial Videos"
+      "Misc: LongPack Games"
+      "Occupation: Astronaut"
+      "Players: Games with Solitaire Rules"
+      "Space: Earth's Solar System"
+      "Theme: Cruise ships"
+      "Theme: Tourism"
+    ]
+    :themes [
+      "Aviation / Flight"
+      "Economic"
+      "Industry / Manufacturing"
+      "Science Fiction"
+      "Space Exploration"
+      "Earth's Solar System"
+    ]
   }
   {
     :id "55690"
@@ -3847,6 +5932,25 @@
       "Storytelling"
       "Tech Trees / Tech Tracks"
     ]
+    :families [
+      "Components: Miniatures"
+      "Crowdfunding: Kickstarter"
+      "Game: Kingdom Death Monster"
+      "Mechanism: Campaign Games"
+      "Misc: LongPack Games"
+      "Players: Games with Solitaire Rules"
+      "Theme: Boss Battle"
+    ]
+    :themes [
+      "Adventure"
+      "Fantasy"
+      "Fighting"
+      "Horror"
+      "Mature / Adult"
+      "Miniatures"
+      "Mythology"
+      "Boss Battle"
+    ]
   }
   {
     :id "284083"
@@ -3878,6 +5982,21 @@
       "Deduction"
       "Scenario / Mission / Campaign Game"
       "Trick-taking"
+    ]
+    :families [
+      "Digital Implementations: Board Game Arena"
+      "Digital Implementations: BrettspielWelt"
+      "Digital Implementations: Tabletopia"
+      "Game: The Crew"
+      "Mechanism: Artificial Player"
+      "Misc: LongPack Games"
+      "Space: Earth's Solar System"
+    ]
+    :themes [
+      "Card Game"
+      "Science Fiction"
+      "Space Exploration"
+      "Earth's Solar System"
     ]
   }
   {
@@ -3919,6 +6038,20 @@
       "Variable Set-up"
       "Victory Points as a Resource"
       "Worker Placement"
+    ]
+    :families [
+      "Animals: Camels"
+      "Components: Meeples (Animal) / Animeeples"
+      "Digital Implementations: Board Game Arena"
+      "Game: Five Tribes"
+      "Mythology: Arabian"
+      "Players: Games with expansions that change player count"
+      "Region: Middle East"
+    ]
+    :themes [
+      "Arabian"
+      "Fantasy"
+      "Mythology"
     ]
   }
   {
@@ -3966,6 +6099,27 @@
       "Solo / Solitaire Game"
       "Stat Check Resolution"
       "Variable Player Powers"
+    ]
+    :families [
+      "Collectible: Living Card Game (Fantasy Flight Games)"
+      "Game: Arkham Horror – The Card Game"
+      "Mechanism: Campaign Games"
+      "Misc: Watch It Played How To Videos"
+      "Players: Games with expansions that change player count"
+      "Players: Games with Solitaire Rules"
+      "Series: Arkham Horror Files (Fantasy Flight Games)"
+      "Theme: Cthulhu Mythos"
+      "Versions & Editions: Card Versions of Non-Card Games"
+    ]
+    :themes [
+      "Adventure"
+      "Card Game"
+      "Collectible Components"
+      "Exploration"
+      "Fantasy"
+      "Horror"
+      "Novel-based"
+      "Cthulhu Mythos"
     ]
   }
 ]

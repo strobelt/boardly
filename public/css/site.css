@@ -692,6 +692,25 @@ a:hover {
   content: "✓ ";
 }
 
+.theme-more {
+  appearance: none;
+  cursor: pointer;
+  font-family: inherit;
+  line-height: inherit;
+  touch-action: manipulation;
+}
+
+.theme-more:hover,
+.theme-more:focus-visible {
+  border-color: var(--match-border);
+  color: var(--match-text);
+  outline: none;
+}
+
+.theme-more:focus-visible {
+  box-shadow: 0 0 0 3px var(--ring);
+}
+
 /* Sidebar */
 
 .sidebar {
@@ -1750,9 +1769,15 @@ html[data-theme="dark"] .guess-error {
     margin-top: 10px;
   }
 
-  .theme-chip {
+  .theme-chip,
+  .category-chip {
     padding: 5px 10px;
     font-size: 0.78rem;
+  }
+
+  .theme-more {
+    min-height: 44px;
+    padding: 8px 12px;
   }
 
   .overlay {

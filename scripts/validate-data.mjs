@@ -8,6 +8,7 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { brtDate } from "./lib/daily.mjs";
 import { readDaily, readGames } from "./lib/data.mjs";
+import { withCuratedThemes } from "./lib/themes.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const REQUIRED = [
@@ -46,8 +47,27 @@ async function main() {
     }
     if (ids.has(game.id)) fail(`Duplicate game id ${game.id}`);
     ids.add(game.id);
+    if (!Array.isArray(game.categories)) {
+      fail(`Game ${game.id} has no categories array`);
+    }
+    if (!Array.isArray(game.families)) {
+      fail(`Game ${game.id} has no families array`);
+    }
+    if (!Array.isArray(game.themes) || !game.themes.length) {
+      fail(`Game ${game.id} has no themes array`);
+    }
     if (!Array.isArray(game.mechanics)) {
       fail(`Game ${game.id} has no mechanics array`);
+    }
+  }
+
+  const expectedThemes = new Map(
+    withCuratedThemes(games).map((game) => [game.id, game.themes])
+  );
+  for (const game of games) {
+    const expected = expectedThemes.get(game.id);
+    if (JSON.stringify(game.themes) !== JSON.stringify(expected)) {
+      fail(`Game ${game.id} themes are out of sync with curated families`);
     }
   }
 

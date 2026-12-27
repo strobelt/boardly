@@ -4,7 +4,8 @@
 // BGG's /browse/boardgame page is protected by Cloudflare, so this script reads
 // the weekly public "BGG Top 100" Telegram feed (t.me/s/bggtop100), then
 // resolves every game against the BGG XML API using an application token. All
-// ranks, details and mechanics written to disk come from BGG itself.
+// ranks, details, families, curated themes and mechanics written to disk come
+// from BGG itself.
 //
 // The token is read from the BGG_TOKEN environment variable or the gitignored
 // .env file:
@@ -30,6 +31,7 @@ import {
   writeDaily,
   writeGames,
 } from "./lib/data.mjs";
+import { withCuratedThemes } from "./lib/themes.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const TOP_N = 100;
@@ -122,7 +124,7 @@ async function main() {
     .filter((game) => scheduledIds.has(game.id) && !currentIds.has(game.id))
     .map((game) => ({ ...game, archived: true }));
 
-  const allGames = [...games, ...archived];
+  const allGames = withCuratedThemes([...games, ...archived]);
   const gamesFile = await writeGames(root, allGames);
 
   const schedule = buildDailySchedule(allGames, existingSchedule);

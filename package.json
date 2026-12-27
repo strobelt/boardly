@@ -9,6 +9,7 @@
     "validate-data": "node scripts/validate-data.mjs",
     "refresh-data": "node scripts/fetch-top100.mjs",
     "refresh-mechanics": "node scripts/fetch-mechanics.mjs",
+    "refresh-families": "node scripts/fetch-families.mjs",
     "refresh-metadata": "node scripts/enrich-data.mjs",
     "build-schedule": "node scripts/build-daily-schedule.mjs",
     "analyze:distribution": "node scripts/analyze-guess-distribution.mjs",
