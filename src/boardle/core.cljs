@@ -349,6 +349,86 @@
       (restore-daily!)
       (reset-game! (rand-nth (active-games))))))
 
+;; ---------------------------------------------------------------------------
+;; Mobile viewport
+
+(defn mobile-layout? []
+  (or (<= (.-innerWidth js/window) 560)
+      (boolean (.-matches (js/matchMedia "(pointer: coarse)")))))
+
+(defn blur-active-element! []
+  (when (mobile-layout?)
+    (when-let [element (.-activeElement js/document)]
+      (when (some? (.-blur element))
+        (.blur element)))))
+
+(defn scroll-to-latest-feedback! []
+  (when (mobile-layout?)
+    (js/setTimeout
+     (fn []
+       (when-let [element (or (js/document.querySelector ".answer-card")
+                              (js/document.querySelector ".guess"))]
+         (let [panel (js/document.querySelector ".search-panel")
+               panel-bottom (if panel
+                              (.-bottom (.getBoundingClientRect panel))
+                              0)
+               element-top (.-top (.getBoundingClientRect element))
+               delta (- element-top panel-bottom 12)]
+           (when (> (js/Math.abs delta) 1)
+             (js/window.scrollBy 0 delta)))))
+     180)))
+
+(def viewport-baseline (atom nil))
+
+(defn input-focused? []
+  (let [active (.-activeElement js/document)]
+    (boolean
+     (and active
+          (or (= (.-tagName active) "INPUT")
+              (= (.-tagName active) "TEXTAREA")
+              (.-isContentEditable active))))))
+
+(defn update-viewport! []
+  (let [root (.-documentElement js/document)
+        viewport (.-visualViewport js/window)
+        height (if viewport (.-height viewport) (.-innerHeight js/window))
+        visual-inset (if viewport
+                       (max 0 (- (.-innerHeight js/window) (.-height viewport)))
+                       0)
+        focused? (input-focused?)
+        baseline (or @viewport-baseline (.-innerHeight js/window))
+        resized-inset (if focused?
+                        (max 0 (- baseline (.-innerHeight js/window)))
+                        0)
+        keyboard-open? (and (mobile-layout?)
+                            (> (max visual-inset resized-inset) 120))]
+    (when-not focused?
+      (reset! viewport-baseline (.-innerHeight js/window)))
+    (.setProperty (.-style root) "--vvh" (str height "px"))
+    (if keyboard-open?
+      (.add (.-classList root) "keyboard-open")
+      (.remove (.-classList root) "keyboard-open"))))
+
+(defonce viewport-listeners
+  (do
+    (.addEventListener js/window "resize" update-viewport!)
+    (.addEventListener js/window "orientationchange"
+                       (fn []
+                         (reset! viewport-baseline nil)
+                         (update-viewport!)))
+    (when-let [viewport (.-visualViewport js/window)]
+      (.addEventListener viewport "resize" update-viewport!)
+      (.addEventListener viewport "scroll" update-viewport!))
+    (update-viewport!)))
+
+(defn search-panel-into-view! []
+  (when (mobile-layout?)
+    (js/setTimeout
+     (fn []
+       (when-let [element (js/document.querySelector ".search-panel")]
+         (.scrollIntoView element #js {:block "start"})))
+     80)))
+
 (defn check-guess [guess-id]
   (when (and guess-id @chosen-game (not @endgame-state))
     (if-let [guess (first (filter (fn [game] (= (:id game) guess-id)) @games))]
@@ -356,6 +436,7 @@
         (reset! guess-error "You already guessed that game.")
         (do
           (reset! guess-error nil)
+          (blur-active-element!)
           (swap! guesses conj (assoc guess ::guess-key (random-uuid)))
           (if (= guess @chosen-game)
             (do
@@ -366,6 +447,7 @@
               (reset! endgame-state :lost)
               (reset! modal-open? true)
               (record-daily-result! :lost (count @guesses))))
+          (scroll-to-latest-feedback!)
           (write-daily-state!)))
       (reset! guess-error "That game is not in the list."))))
 
@@ -1199,12 +1281,13 @@
                               "Search disabled"
                               "Search board games...")
                :isSearchable true
-               :autoFocus true
+               :autoFocus (not (mobile-layout?))
                :isDisabled (boolean @endgame-state)
                :menuShouldScrollIntoView false
                :captureMenuScroll true
                :closeMenuOnSelect true
                :isValidNewOption (fn [] nil)
+               :onFocus search-panel-into-view!
                :on-change (fn [e] (check-guess (-> e .-value)))}]])
 
 (defn ready-page []
