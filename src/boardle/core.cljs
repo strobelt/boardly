@@ -48,6 +48,10 @@
 (defn safe-remove-item! [key]
   (try (.removeItem js/localStorage key) (catch :default _ nil)))
 
+(def install-prompt (atom nil))
+(def install-hint-dismissed?
+  (atom (= "1" (safe-get-item "boardle-install-hint-dismissed"))))
+
 ;; Players who used the app under its old name keep their stats, daily progress,
 ;; theme, mode, and onboarding state.
 (defn migrate-legacy-storage! []
@@ -1324,6 +1328,73 @@
        [:button {:type "button" :class "primary-button" :on-click close-howto!}
         "Got it"]]]]))
 
+;; ---------------------------------------------------------------------------
+;; PWA install
+
+(defn standalone-mode? []
+  (try
+    (or (boolean (.-matches (js/matchMedia "(display-mode: standalone)")))
+        (true? (.-standalone js/navigator)))
+    (catch :default _ false)))
+
+(defn ios-device? []
+  (try
+    (let [ua (or (.-userAgent js/navigator) "")
+          platform (or (.-platform js/navigator) "")
+          touch-points (or (.-maxTouchPoints js/navigator) 0)]
+      (boolean
+       (or (re-find #"iPad|iPhone|iPod" ua)
+           (and (= platform "MacIntel") (> touch-points 1)))))
+    (catch :default _ false)))
+
+(defn dismiss-install-hint! []
+  (reset! install-hint-dismissed? true)
+  (safe-set-item! "boardle-install-hint-dismissed" "1"))
+
+(defn install-app! []
+  (when-let [prompt @install-prompt]
+    (try
+      (-> (.prompt prompt)
+          (.then (fn [_] (.-userChoice prompt)))
+          (.then (fn [_] (dismiss-install-hint!)))
+          (.catch (fn [_] nil)))
+      (catch :default _ nil))
+    (reset! install-prompt nil)))
+
+(defonce install-listeners
+  (do
+    (.addEventListener js/window "beforeinstallprompt"
+      (fn [event]
+        (try
+          (.preventDefault event)
+          (reset! install-prompt event)
+          (catch :default _ nil))))
+    (.addEventListener js/window "appinstalled"
+      (fn []
+        (reset! install-prompt nil)
+        (reset! install-hint-dismissed? true)))
+    true))
+
+(defn install-banner []
+  (when (and (not (standalone-mode?))
+             (not @install-hint-dismissed?)
+             (or (ios-device?)
+                 (and @install-prompt (mobile-layout?))))
+    [:div {:class "install-banner" :role "region" :aria-label "Install Boardle"}
+     [:div {:class "install-banner-copy"}
+      [:strong "Install Boardle"]
+      [:span (if @install-prompt
+               "Add it to your home screen for quick, offline play."
+               "Tap Share, then Add to Home Screen for quick, offline play.")]]
+     [:div {:class "install-banner-actions"}
+      (when @install-prompt
+        [:button {:type "button" :class "primary-button install-button"
+                  :on-click install-app!}
+         "Install"])
+      [:button {:type "button" :class "ghost-button"
+                :on-click dismiss-install-hint!}
+       "Not now"]]]))
+
 (defn mode-switch []
   [:div {:class "mode-switch" :role "group" :aria-label "Game mode"}
    [:button {:type "button"
@@ -1504,6 +1575,8 @@
      [:div {:class "guess-amount"} "Guesses " (count @guesses) "/" max-guesses]
      [theme-toggle]]]
 
+   [install-banner]
+
    (if (= @data-state :ready)
      [ready-page]
      [loading-page])])
@@ -1543,6 +1616,14 @@
     (= (stored-mode) :free) "free"
     :else "daily"))
 
+(defn register-service-worker! []
+  (try
+    (when (and (exists? js/navigator)
+               (some? (.-serviceWorker js/navigator)))
+      (-> (.register (.-serviceWorker js/navigator) "/sw.js")
+          (.catch (fn [_] nil))))
+    (catch :default _ nil)))
+
 (defn ^:export init! []
   (apply-theme!)
   (mount-root)
@@ -1550,4 +1631,5 @@
     (analytics/init! {:entry-source (initial-entry-source)
                       :mode (initial-analytics-mode)})
     (catch :default _ nil))
+  (register-service-worker!)
   (load-data!))

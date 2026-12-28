@@ -32,6 +32,8 @@ Play it [here](https://boardle.app/).
 - **Onboarding** — a “How to play” modal for first-time players, also available
   from the header.
 - **Theme** — light/dark toggle that follows the system preference by default.
+- **Installable PWA** — add Boardle to the Home Screen on iOS or install it on
+  Android/desktop; the app shell and puzzle data are cached for offline play.
 - **Accessibility and mobile polish** — keyboard support, ARIA labels, focus
   styles, reduced-motion support, and responsive layouts.
 - **Social preview** — Open Graph and Twitter card metadata with a generated
@@ -286,6 +288,29 @@ At current traffic (under 10 DAU) the event-per-row schema uses well under 1%
 of D1 Free's daily write limit and 500 MB database cap. If traffic grows toward
 1,000 DAU, move to round-level rollups or Workers Paid ($5/month) before the
 raw event stream approaches the free-tier write limit.
+
+## PWA and offline play
+
+Boardle ships a web app manifest (`public/site.webmanifest`), iOS Home Screen
+metadata in `public/index.html`, and a root-scoped service worker
+(`public/sw.js`). The service worker precaches the app shell, fonts, icons, and
+the current `games.edn` / `daily.edn` files, then uses a network-first strategy
+for same-origin requests so online players always get the latest build and
+schedule while offline players fall back to the cached copy. Analytics requests
+(`/api/*`) and cross-origin BGG images are never intercepted.
+
+- **iOS:** open Boardle in Safari, tap Share, then **Add to Home Screen**. The
+  app opens in standalone mode without Safari chrome. iOS does not fire
+  `beforeinstallprompt`, so Boardle shows a small dismissible install hint
+  instead.
+- **Android:** Chrome and other Chromium browsers fire
+  `beforeinstallprompt`; Boardle captures it and shows an Install button in the
+  same banner. Desktop Chromium can still install from the address bar.
+- **Updates:** bump `CACHE_NAME` in `public/sw.js` whenever the precache list
+  changes. Old `boardle-*` caches are deleted on activation.
+- **iOS caveat:** Safari and an installed Home Screen app have separate
+  `localStorage`. Stats, streaks, theme, and daily progress do not transfer on
+  install until cloud sync is added.
 
 ## Continuous integration
 
