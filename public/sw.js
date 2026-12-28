@@ -6,7 +6,7 @@
 //
 // Bump CACHE_NAME whenever APP_SHELL changes so old caches are cleaned up.
 
-const CACHE_NAME = "boardle-shell-v2";
+const CACHE_NAME = "boardle-shell-v1";
 
 const APP_SHELL = [
   "/",
