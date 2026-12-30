@@ -253,8 +253,9 @@ in `worker/events.mjs`.
 Passwords use PBKDF2-SHA256 with per-user salts. Sessions use an `HttpOnly`,
 `SameSite=Lax` cookie (`Secure` on HTTPS), and only SHA-256 token hashes are
 stored in D1. Verification/reset/session tokens are single-use where
-applicable. The schema lives in `migrations/0002_create_accounts.sql`, separate
-from the analytics `events` table.
+applicable. The schema lives in `migrations-auth/0001_create_accounts.sql` in
+the separate `boardle-auth` D1 database, bound as `AUTH_DB`. Anonymous analytics
+events live in `boardle-analytics`, bound as `ANALYTICS_DB`.
 
 ### Email provider and abuse protection
 
@@ -320,11 +321,17 @@ D1 errors are logged and still return `204` so clients do not retry.
 
 The D1 database `boardle-analytics` is bound as `ANALYTICS_DB` in
 `wrangler.jsonc`. The table and its two indexes live in
-`migrations/0001_create_events.sql`.
+`migrations/0001_create_events.sql`. Accounts and sync use the separate
+`boardle-auth` D1 database, bound as `AUTH_DB`, with migrations in
+`migrations-auth/`.
 
 ```bash
-npm run db:migrate:local   # create the local D1 schema for npm run preview
-npm run db:migrate         # apply migrations to the remote D1 database
+npm run db:migrate:local             # create both local D1 schemas for preview
+npm run db:migrate                   # apply both sets of remote migrations
+npm run db:migrate:local:auth        # local auth schema only
+npm run db:migrate:local:analytics   # local analytics schema only
+npm run db:migrate:auth              # remote auth schema only
+npm run db:migrate:analytics         # remote analytics schema only
 ```
 
 Deploying the Worker requires the remote migration to have been applied first.
@@ -393,8 +400,9 @@ schedule while offline players fall back to the cached copy. Analytics requests
 ## Deployment
 
 The app is deployed on Cloudflare Workers with static assets served from
-`public/`, the analytics API in `worker/index.mjs`, and D1 configured in
-`wrangler.jsonc`.
+`public/`, the API in `worker/index.mjs`, and two D1 databases configured in
+`wrangler.jsonc`: `boardle-analytics` (`ANALYTICS_DB`) for anonymous events and
+`boardle-auth` (`AUTH_DB`) for accounts, sessions, throttles, and sync.
 
 - **Git deploys:** connect the repository in Workers Builds and set the build
   command to `npm run build:ci`. Cloudflare's build image has no JDK, so that
@@ -402,8 +410,7 @@ The app is deployed on Cloudflare Workers with static assets served from
   release build.
 - **Manual deploys:** `npm run deploy` builds locally and runs
   `wrangler deploy`.
-- **Database migrations:** run `npm run db:migrate` once before the first deploy
-  that includes analytics and whenever a new migration is added (including
-  `0002_create_accounts.sql` for accounts and sync).
+- **Database migrations:** run `npm run db:migrate` before the first deploy and
+  whenever a new migration is added to `migrations/` or `migrations-auth/`.
 - **Secrets:** configure `RESEND_API_KEY`, `TURNSTILE_SECRET_KEY`, and
   `TURNSTILE_SITE_KEY` for production accounts and email delivery.

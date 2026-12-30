@@ -11,10 +11,7 @@ function createD1() {
   const sqlite = new DatabaseSync(":memory:");
   sqlite.exec("PRAGMA foreign_keys = ON;");
   sqlite.exec(
-    readFileSync(`${ROOT}migrations/0001_create_events.sql`, "utf8")
-  );
-  sqlite.exec(
-    readFileSync(`${ROOT}migrations/0002_create_accounts.sql`, "utf8")
+    readFileSync(`${ROOT}migrations-auth/0001_create_accounts.sql`, "utf8")
   );
 
   function wrap(sql, params = []) {
@@ -85,7 +82,7 @@ function installFetchStub() {
 
 function baseEnv(db, extra = {}) {
   return {
-    ANALYTICS_DB: db,
+    AUTH_DB: db,
     RESEND_API_KEY: "test-resend-key",
     TURNSTILE_SECRET_KEY: "test-turnstile-secret",
     APP_URL: "https://boardle.app",
@@ -730,4 +727,21 @@ test("mergeDaily follows deterministic conflict rules", () => {
   assert.equal(mergeDaily(fastWin, slowWin), fastWin);
   assert.equal(mergeDaily(slowWin, lost), slowWin);
   assert.equal(mergeDaily(lost, slowWin), slowWin);
+});
+
+test("account routes use the auth database binding only", async () => {
+  const authDb = createD1();
+  const me = await call(
+    { AUTH_DB: authDb },
+    "/api/auth/me",
+    { method: "GET" }
+  );
+  assert.equal(me.response.status, 401);
+
+  const analyticsOnly = await call(
+    { ANALYTICS_DB: authDb },
+    "/api/auth/me",
+    { method: "GET" }
+  );
+  assert.equal(analyticsOnly.response.status, 503);
 });

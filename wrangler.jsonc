@@ -12,6 +12,12 @@
   },
   "d1_databases": [
     {
+      "binding": "AUTH_DB",
+      "database_name": "boardle-auth",
+      "database_id": "8a064d44-bbc4-49b7-a680-3c34d70ea6c2",
+      "migrations_dir": "migrations-auth"
+    },
+    {
       "binding": "ANALYTICS_DB",
       "database_name": "boardle-analytics",
       "database_id": "a3f8154f-f288-453b-a0ab-5bfa3ce1cb73",

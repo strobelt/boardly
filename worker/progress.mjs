@@ -376,7 +376,7 @@ export async function handleProgressRequest(request, env, url) {
       Allow: "GET, PUT",
     });
   }
-  const db = env && env.ANALYTICS_DB;
+  const db = env && env.AUTH_DB;
   if (!db) return json({ error: "Sync is unavailable right now." }, 503);
 
   const nowMs = Date.now();

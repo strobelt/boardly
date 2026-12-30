@@ -121,7 +121,7 @@ export function parsePreferences(raw) {
 }
 
 export async function getSessionUser(request, env, nowMs = Date.now()) {
-  const db = env && env.ANALYTICS_DB;
+  const db = env && env.AUTH_DB;
   if (!db) return null;
   const cookies = parseCookies(request.headers.get("cookie"));
   const token = cookies[SESSION_COOKIE];
@@ -368,7 +368,7 @@ async function cleanupExpiredAuth(db, nowMs) {
 // Route handlers
 
 async function handleRegister(request, env, url, nowMs) {
-  const db = env.ANALYTICS_DB;
+  const db = env.AUTH_DB;
   const parsed = await readJsonBody(request, 8 * 1024);
   if (parsed.response) return parsed.response;
   const payload = parsed.payload;
@@ -524,7 +524,7 @@ async function handleRegister(request, env, url, nowMs) {
 }
 
 async function handleVerify(request, env, nowMs) {
-  const db = env.ANALYTICS_DB;
+  const db = env.AUTH_DB;
   const parsed = await readJsonBody(request, 4 * 1024);
   if (parsed.response) return parsed.response;
   const token = parsed.payload.token;
@@ -586,7 +586,7 @@ async function handleVerify(request, env, nowMs) {
 }
 
 async function handleResendVerification(request, env, url, nowMs) {
-  const db = env.ANALYTICS_DB;
+  const db = env.AUTH_DB;
   const parsed = await readJsonBody(request, 4 * 1024);
   if (parsed.response) return parsed.response;
   const payload = parsed.payload;
@@ -695,7 +695,7 @@ async function handleResendVerification(request, env, url, nowMs) {
 }
 
 async function handleLogin(request, env, url, nowMs) {
-  const db = env.ANALYTICS_DB;
+  const db = env.AUTH_DB;
   const parsed = await readJsonBody(request, 4 * 1024);
   if (parsed.response) return parsed.response;
   const payload = parsed.payload;
@@ -782,7 +782,7 @@ async function handleLogin(request, env, url, nowMs) {
 }
 
 async function handleLogout(request, env, url) {
-  const db = env.ANALYTICS_DB;
+  const db = env.AUTH_DB;
   const cookies = parseCookies(request.headers.get("cookie"));
   const token = cookies[SESSION_COOKIE];
   if (token && token.length <= 256) {
@@ -810,7 +810,7 @@ async function handleMe(request, env, nowMs) {
 }
 
 async function handleForgotPassword(request, env, url, nowMs) {
-  const db = env.ANALYTICS_DB;
+  const db = env.AUTH_DB;
   const parsed = await readJsonBody(request, 4 * 1024);
   if (parsed.response) return parsed.response;
   const payload = parsed.payload;
@@ -912,7 +912,7 @@ async function handleForgotPassword(request, env, url, nowMs) {
 }
 
 async function handleResetPassword(request, env, nowMs) {
-  const db = env.ANALYTICS_DB;
+  const db = env.AUTH_DB;
   const parsed = await readJsonBody(request, 4 * 1024);
   if (parsed.response) return parsed.response;
   const payload = parsed.payload;
@@ -1009,7 +1009,7 @@ async function handleResetPassword(request, env, nowMs) {
 
 export async function handleAuthRequest(request, env, url) {
   const path = url.pathname;
-  const db = env && env.ANALYTICS_DB;
+  const db = env && env.AUTH_DB;
   const nowMs = Date.now();
 
   if (path === "/api/auth/me") {
