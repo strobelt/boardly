@@ -729,23 +729,15 @@ async function handleLogin(request, env, url, nowMs) {
     );
   }
 
-  const requireTurnstile = failures >= 3;
-  const hasTurnstileToken =
-    typeof payload.turnstile_token === "string" &&
-    payload.turnstile_token.length > 0;
-  if (requireTurnstile || hasTurnstileToken) {
-    const turnstile = await verifyTurnstile(
-      request,
-      env,
-      payload.turnstile_token
+  const turnstile = await verifyTurnstile(
+    request,
+    env,
+    payload.turnstile_token
+  );
+  if (!turnstile.ok) {
+    return turnstileFailure(
+      turnstile.missing ? "turnstile_required" : "turnstile_failed"
     );
-    if (!turnstile.ok) {
-      return turnstileFailure(
-        requireTurnstile && turnstile.missing
-          ? "turnstile_required"
-          : "turnstile_failed"
-      );
-    }
   }
 
   const user = await db

@@ -71,7 +71,6 @@
 (def auth-message (atom nil))
 (def auth-field-errors (atom {}))
 (def auth-verify-ok? (atom true))
-(def login-turnstile-required? (atom false))
 (def turnstile-token (atom nil))
 (def turnstile-reset-key (atom 0))
 (def turnstile-site-key (atom nil))
@@ -1717,8 +1716,7 @@
         (reset! auth-busy? true)
         (let [email (str/trim @auth-email)
               password @auth-password
-              token (when (or @login-turnstile-required? @turnstile-token)
-                      @turnstile-token)
+              token @turnstile-token
               body (cond-> {:email email :password password}
                      token (assoc :turnstile_token token))]
           (-> (api-request! "/api/auth/login" {:method "POST" :body body})
@@ -1732,7 +1730,6 @@
                      (reset! auth-field-errors {})
                      (reset! auth-password "")
                      (reset! auth-error nil)
-                     (reset! login-turnstile-required? false)
                      (reset-turnstile!)
                      (reset! adopt-pending? true)
                      (adopt-account!))
@@ -1749,7 +1746,6 @@
                        (or (= code "turnstile_required")
                            (= code "turnstile_failed"))
                        (do
-                         (reset! login-turnstile-required? true)
                          (reset-turnstile!)
                          (reset! auth-error
                                  (or error "Please complete the security check.")))
@@ -1907,8 +1903,7 @@
            :on-submit (fn [e] (.preventDefault e) (submit-login!))}
     [auth-input "Email" "auth-email" "email" auth-email "email" :email]
     [auth-input "Password" "auth-password" "password" auth-password "current-password" :password]
-    (when (or @login-turnstile-required? @turnstile-token)
-      [turnstile-slot])
+    [turnstile-slot]
     [:button {:type "submit"
               :class "primary-button auth-submit"
               :disabled @auth-busy?}

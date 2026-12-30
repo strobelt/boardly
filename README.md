@@ -276,9 +276,9 @@ and reset links are logged to the Worker console and Turnstile checks are
 skipped. In production, email-sending forms require Cloudflare Turnstile, and
 D1-backed throttles limit per-IP, per-email, and global sends. The global daily
 email budget defaults to 80 (below Resend's 100/day hard cap) and can be
-overridden with the `EMAIL_DAILY_BUDGET` var for testing. Login failures are
-throttled per IP/email and escalate to a Turnstile check after three failures.
-If Resend is unavailable, the API returns a retry-later error.
+overridden with the `EMAIL_DAILY_BUDGET` var for testing. Login requires
+Turnstile on every attempt, and login failures are additionally throttled per
+IP/email. If Resend is unavailable, the API returns a retry-later error.
 
 Email addresses and message bodies pass through Resend, which retains logs for
 30 days on the free plan. Account data is kept separate from anonymous

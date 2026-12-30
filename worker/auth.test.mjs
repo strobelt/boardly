@@ -156,7 +156,7 @@ async function createVerifiedUser(env, fetchStub, {
   });
   assert.equal(verified.response.status, 200, JSON.stringify(verified.json));
   const login = await call(env, "/api/auth/login", {
-    body: { email, password },
+    body: { email, password, turnstile_token: "good-token" },
   });
   assert.equal(login.response.status, 200, JSON.stringify(login.json));
   return {
@@ -263,14 +263,38 @@ test("registration validates fields, verifies email, and manages sessions", asyn
     assert.equal(duplicateUsername.response.status, 409);
     assert.equal(duplicateUsername.json.code, "username_taken");
 
-    const wrongBeforeVerify = await call(env, "/api/auth/login", {
+    const missingLoginTurnstile = await call(env, "/api/auth/login", {
       body: { email: "player@example.com", password: "password123" },
+    });
+    assert.equal(missingLoginTurnstile.response.status, 400);
+    assert.equal(missingLoginTurnstile.json.code, "turnstile_required");
+
+    const badLoginTurnstile = await call(env, "/api/auth/login", {
+      body: {
+        email: "player@example.com",
+        password: "password123",
+        turnstile_token: "bad-token",
+      },
+    });
+    assert.equal(badLoginTurnstile.response.status, 400);
+    assert.equal(badLoginTurnstile.json.code, "turnstile_failed");
+
+    const wrongBeforeVerify = await call(env, "/api/auth/login", {
+      body: {
+        email: "player@example.com",
+        password: "password123",
+        turnstile_token: "good-token",
+      },
     });
     assert.equal(wrongBeforeVerify.response.status, 403);
     assert.equal(wrongBeforeVerify.json.code, "email_unverified");
 
     const wrongPassword = await call(env, "/api/auth/login", {
-      body: { email: "player@example.com", password: "wrong-password" },
+      body: {
+        email: "player@example.com",
+        password: "wrong-password",
+        turnstile_token: "good-token",
+      },
     });
     assert.equal(wrongPassword.response.status, 401);
     assert.equal(wrongPassword.json.code, "invalid_credentials");
@@ -291,7 +315,11 @@ test("registration validates fields, verifies email, and manages sessions", asyn
     assert.equal(verifyAgain.response.status, 400);
 
     const login = await call(env, "/api/auth/login", {
-      body: { email: "PLAYER@example.com", password: "password123" },
+      body: {
+        email: "PLAYER@example.com",
+        password: "password123",
+        turnstile_token: "good-token",
+      },
     });
     assert.equal(login.response.status, 200);
     assert.equal(login.json.user.username, "Player_One");
@@ -321,16 +349,36 @@ test("registration validates fields, verifies email, and manages sessions", asyn
   }
 });
 
-test("password reset invalidates sessions and login escalates to Turnstile", async () => {
+test("password reset invalidates sessions and login always requires Turnstile", async () => {
   const db = createD1();
   const env = baseEnv(db);
   const fetchStub = installFetchStub();
   try {
     const { cookie, password } = await createVerifiedUser(env, fetchStub);
 
+    const missingTurnstile = await call(env, "/api/auth/login", {
+      body: { email: "player@example.com", password },
+    });
+    assert.equal(missingTurnstile.response.status, 400);
+    assert.equal(missingTurnstile.json.code, "turnstile_required");
+
+    const badTurnstile = await call(env, "/api/auth/login", {
+      body: {
+        email: "player@example.com",
+        password,
+        turnstile_token: "bad-token",
+      },
+    });
+    assert.equal(badTurnstile.response.status, 400);
+    assert.equal(badTurnstile.json.code, "turnstile_failed");
+
     for (let i = 0; i < 3; i += 1) {
       const failed = await call(env, "/api/auth/login", {
-        body: { email: "player@example.com", password: "wrong-password" },
+        body: {
+          email: "player@example.com",
+          password: "wrong-password",
+          turnstile_token: "good-token",
+        },
       });
       assert.equal(failed.response.status, 401);
     }
