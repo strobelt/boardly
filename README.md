@@ -250,12 +250,16 @@ in `worker/events.mjs`.
 - `GET/PUT /api/progress` (daily progress, derived stats, preferences)
 - `GET /api/config` (public Turnstile site key)
 
-Passwords use PBKDF2-SHA256 with per-user salts. Sessions use an `HttpOnly`,
-`SameSite=Lax` cookie (`Secure` on HTTPS), and only SHA-256 token hashes are
-stored in D1. Verification/reset/session tokens are single-use where
-applicable. The schema lives in `migrations-auth/0001_create_accounts.sql` in
-the separate `boardle-auth` D1 database, bound as `AUTH_DB`. Anonymous analytics
-events live in `boardle-analytics`, bound as `ANALYTICS_DB`.
+Passwords use PBKDF2-SHA256 with per-user salts. On HTTPS, sessions use a
+`__Host-boardle_session` cookie (`HttpOnly`, `Secure`, `Path=/`, `SameSite=Lax`,
+no `Domain`); local HTTP development falls back to `boardle_session`. Only
+SHA-256 token hashes are stored in D1. Verification and reset tokens are
+consumed with an atomic conditional update, and password resets revoke all
+sessions in a single D1 batch. Session `last_seen_at` is refreshed at most once
+per hour to avoid D1 write amplification from polling. The schema lives in
+`migrations-auth/` in the separate `boardle-auth` D1 database, bound as
+`AUTH_DB`. Anonymous analytics events live in `boardle-analytics`, bound as
+`ANALYTICS_DB`.
 
 ### Email provider and abuse protection
 
@@ -275,11 +279,22 @@ npx wrangler secret put TURNSTILE_SITE_KEY # public site key served by /api/conf
 In local development without `RESEND_API_KEY` or Turnstile secrets, verification
 and reset links are logged to the Worker console and Turnstile checks are
 skipped. In production, email-sending forms require Cloudflare Turnstile, and
-D1-backed throttles limit per-IP, per-email, and global sends. The global daily
-email budget defaults to 80 (below Resend's 100/day hard cap) and can be
-overridden with the `EMAIL_DAILY_BUDGET` var for testing. Login requires
-Turnstile on every attempt, and login failures are additionally throttled per
-IP/email. If Resend is unavailable, the API returns a retry-later error.
+Turnstile is verified **before** any D1-backed throttle write so invalid bot
+requests cannot consume D1 writes. D1-backed throttles limit per-IP, per-email,
+and global sends. The global daily email budget defaults to 80 (below Resend's
+100/day hard cap) and is reserved with a single atomic conditional UPSERT so
+concurrent requests cannot overshoot it; it can be overridden with the
+`EMAIL_DAILY_BUDGET` var for testing. Login requires Turnstile on every
+attempt, and login failures are throttled both per IP/email and per email
+across all IPs. If Resend is unavailable, the API returns a retry-later error.
+
+Worker-level rate limiting bindings in `wrangler.jsonc` reject request floods
+before handlers run: `AUTH_RATE_LIMITER` allows 30 requests/minute per IP per
+auth route and `EVENTS_RATE_LIMITER` allows 120 analytics requests/minute per
+IP. They are approximate per Cloudflare location, so D1 throttles remain for
+sustained abuse. For stronger pre-Worker protection, add Cloudflare WAF
+rate-limiting rules for `POST /api/events` and `/api/auth/*` (and optionally a
+managed challenge for suspicious traffic) in the Cloudflare dashboard.
 
 Email addresses and message bodies pass through Resend, which retains logs for
 30 days on the free plan. Account data is kept separate from anonymous
@@ -312,10 +327,12 @@ attempt; `round_id` links all events for that attempt. The client batches up to
 `navigator.sendBeacon` when the page is hidden or unloaded. All analytics calls
 are fail-open: storage, network, or D1 errors never affect gameplay.
 
-The ingestion endpoint is `POST /api/events` in `worker/index.mjs`. It checks
-same-origin requests, caps body size and batch size, validates every field, and
-writes valid rows to D1 with `env.ANALYTICS_DB`. Invalid events are dropped;
-D1 errors are logged and still return `204` so clients do not retry.
+The ingestion endpoint is `POST /api/events` in `worker/events.mjs`. It checks
+same-origin requests, applies the `EVENTS_RATE_LIMITER` per-IP flood guard,
+caps body size and batch size, validates every field, and writes valid rows to
+D1 with `env.ANALYTICS_DB`. Invalid events are dropped; rate-limited requests
+are silently dropped with `204`, and D1 errors are logged and still return
+`204` so clients do not retry.
 
 ### Schema and setup
 
@@ -414,3 +431,10 @@ The app is deployed on Cloudflare Workers with static assets served from
   whenever a new migration is added to `migrations/` or `migrations-auth/`.
 - **Secrets:** configure `RESEND_API_KEY`, `TURNSTILE_SECRET_KEY`, and
   `TURNSTILE_SITE_KEY` for production accounts and email delivery.
+- **Security headers:** `public/_headers` adds strict CSP and browser hardening
+  headers to static assets, while API responses add `no-store` and security
+  headers in `worker/http.mjs`. Inline scripts are kept out of `index.html` so
+  the CSP does not need `'unsafe-inline'` for scripts.
+- **Rate limits:** `AUTH_RATE_LIMITER` and `EVENTS_RATE_LIMITER` in
+  `wrangler.jsonc` are Workers Rate Limiting bindings (included on the Free
+  plan). They run per Cloudflare location before D1 access.

@@ -6,12 +6,14 @@
 //
 // Bump CACHE_NAME whenever APP_SHELL changes so old caches are cleaned up.
 
-const CACHE_NAME = "boardle-shell-v2";
+const CACHE_NAME = "boardle-shell-v3";
 
 const APP_SHELL = [
   "/",
   "/css/site.css",
+  "/theme-boot.js",
   "/js/app.js",
+  "/init.js",
   "/data/games.edn",
   "/data/daily.edn",
   "/site.webmanifest",

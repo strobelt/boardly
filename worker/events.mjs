@@ -5,6 +5,8 @@
 // storage failures are logged, and the endpoint still reports success so the
 // game client never has to retry or show an error.
 
+import { API_SECURITY_HEADERS } from "./http.mjs";
+
 export const MAX_BODY_BYTES = 64 * 1024;
 export const MAX_BATCH_EVENTS = 50;
 
@@ -66,6 +68,30 @@ VALUES (${COLUMNS.map(() => "?").join(", ")})`;
 
 const isObject = (value) =>
   value !== null && typeof value === "object" && !Array.isArray(value);
+
+function emptyResponse(status, headers = {}) {
+  return new Response(null, {
+    status,
+    headers: { ...API_SECURITY_HEADERS, ...headers },
+  });
+}
+
+async function allowEventsRequest(request, env) {
+  const limiter = env && env.EVENTS_RATE_LIMITER;
+  const ip = request.headers.get("CF-Connecting-IP");
+  if (!limiter || !ip) return true;
+  try {
+    const result = await limiter.limit({ key: `events:${ip}` });
+    return !result || result.success !== false;
+  } catch (error) {
+    console.error(
+      "analytics_rate_limit_failed",
+      error && error.message ? error.message : String(error)
+    );
+    // Analytics is fail-open; D1 errors are already isolated from gameplay.
+    return true;
+  }
+}
 
 function readString(
   value,
@@ -294,51 +320,59 @@ export function normalizeEvent(raw, receivedAt) {
 export async function handleRequest(request, env) {
   const url = new URL(request.url);
   if (url.pathname !== "/api/events") {
-    return new Response("Not found", { status: 404 });
+    return emptyResponse(404);
   }
   if (request.method !== "POST") {
     return new Response("Method not allowed", {
       status: 405,
-      headers: { Allow: "POST" },
+      headers: { ...API_SECURITY_HEADERS, Allow: "POST" },
     });
+  }
+  // Per-IP request flood guard before reading the body or touching D1.
+  // Drop overflow batches silently so clients never retry or log errors.
+  if (!(await allowEventsRequest(request, env))) {
+    return emptyResponse(204);
   }
 
   const origin = request.headers.get("origin");
   if (origin && origin !== url.origin) {
-    return new Response(null, { status: 403 });
+    return emptyResponse(403);
   }
 
   const contentType = (request.headers.get("content-type") || "").toLowerCase();
   if (!contentType.startsWith("application/json")) {
-    return new Response("Unsupported media type", { status: 415 });
+    return new Response("Unsupported media type", {
+      status: 415,
+      headers: { ...API_SECURITY_HEADERS },
+    });
   }
 
   const contentLength = Number(request.headers.get("content-length"));
   if (Number.isFinite(contentLength) && contentLength > MAX_BODY_BYTES) {
-    return new Response(null, { status: 413 });
+    return emptyResponse(413);
   }
 
   let text;
   try {
     text = await request.text();
   } catch {
-    return new Response(null, { status: 400 });
+    return emptyResponse(400);
   }
   if (new TextEncoder().encode(text).length > MAX_BODY_BYTES) {
-    return new Response(null, { status: 413 });
+    return emptyResponse(413);
   }
 
   let payload;
   try {
     payload = JSON.parse(text);
   } catch {
-    return new Response(null, { status: 400 });
+    return emptyResponse(400);
   }
   if (!isObject(payload) || !Array.isArray(payload.events)) {
-    return new Response(null, { status: 400 });
+    return emptyResponse(400);
   }
   if (payload.events.length > MAX_BATCH_EVENTS) {
-    return new Response(null, { status: 413 });
+    return emptyResponse(413);
   }
 
   const receivedAt = new Date().toISOString();
@@ -346,10 +380,10 @@ export async function handleRequest(request, env) {
     .map((event) => normalizeEvent(event, receivedAt))
     .filter(Boolean);
 
-  if (!rows.length) return new Response(null, { status: 204 });
+  if (!rows.length) return emptyResponse(204);
 
   const db = env && env.ANALYTICS_DB;
-  if (!db) return new Response(null, { status: 204 });
+  if (!db) return emptyResponse(204);
 
   try {
     const statement = db.prepare(INSERT_SQL);
@@ -364,7 +398,7 @@ export async function handleRequest(request, env) {
     );
   }
 
-  return new Response(null, { status: 204 });
+  return emptyResponse(204);
 }
 
 export default {

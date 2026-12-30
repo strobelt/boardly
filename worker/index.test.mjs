@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import {
   COLUMNS,
   MAX_BATCH_EVENTS,
@@ -261,4 +262,54 @@ test("worker default export handles requests", async () => {
     { ANALYTICS_DB: createFakeDb() }
   );
   assert.equal(response.status, 204);
+});
+
+test("adds security headers and applies the events rate limiter", async () => {
+  const db = createFakeDb();
+  const response = await handleRequest(postRequest({ events: validEvents }), {
+    ANALYTICS_DB: db,
+  });
+  assert.equal(response.status, 204);
+  assert.equal(response.headers.get("x-content-type-options"), "nosniff");
+  assert.equal(response.headers.get("x-frame-options"), "DENY");
+  assert.match(
+    response.headers.get("content-security-policy") || "",
+    /default-src 'none'/
+  );
+  assert.equal(db.batchCalls, 1);
+
+  const limitedDb = createFakeDb();
+  let seenKey = null;
+  const limited = await handleRequest(
+    postRequest(
+      { events: validEvents },
+      { "CF-Connecting-IP": "203.0.113.7" }
+    ),
+    {
+      ANALYTICS_DB: limitedDb,
+      EVENTS_RATE_LIMITER: {
+        async limit({ key }) {
+          seenKey = key;
+          return { success: false };
+        },
+      },
+    }
+  );
+  assert.equal(limited.status, 204);
+  assert.equal(seenKey, "events:203.0.113.7");
+  assert.equal(limitedDb.batchCalls, 0);
+});
+
+test("static shell ships strict CSP and no inline scripts", () => {
+  const headers = readFileSync(
+    new URL("../public/_headers", import.meta.url),
+    "utf8"
+  );
+  assert.match(headers, /Content-Security-Policy:/);
+  assert.doesNotMatch(headers, /script-src[^;]*'unsafe-inline'/);
+  const html = readFileSync(
+    new URL("../public/index.html", import.meta.url),
+    "utf8"
+  );
+  assert.doesNotMatch(html, /<script(?![^>]*\bsrc=)[^>]*>/i);
 });

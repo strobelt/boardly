@@ -6,6 +6,8 @@ import { handleAuthRequest } from "./auth.mjs";
 import { handleProgressRequest } from "./progress.mjs";
 import { json } from "./http.mjs";
 
+// API responses carry no-store plus the same hardening headers as static assets.
+
 export async function handleAppRequest(request, env) {
   const url = new URL(request.url);
   const path = url.pathname;
@@ -28,7 +30,7 @@ export async function handleAppRequest(request, env) {
   if (path === "/api/progress") {
     return handleProgressRequest(request, env, url);
   }
-  return new Response("Not found", { status: 404 });
+  return json({ error: "Not found." }, 404);
 }
 
 export default {

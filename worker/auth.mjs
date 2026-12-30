@@ -24,12 +24,14 @@ import {
 } from "./mailer.mjs";
 
 export const SESSION_COOKIE = "boardle_session";
+export const SESSION_COOKIE_HOST = "__Host-boardle_session";
 export const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 const VERIFY_TTL_MS = 24 * 60 * 60 * 1000;
 const RESET_TTL_MS = 60 * 60 * 1000;
 const MINUTE_MS = 60 * 1000;
 const HOUR_MS = 60 * MINUTE_MS;
 const DAY_MS = 24 * HOUR_MS;
+const LAST_SEEN_UPDATE_MS = HOUR_MS;
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const USERNAME_RE = /^[A-Za-z0-9_]{3,20}$/;
@@ -96,9 +98,25 @@ export function parseCookies(header) {
   return cookies;
 }
 
+function sessionCookieName(url) {
+  return url && url.protocol === "https:" ? SESSION_COOKIE_HOST : SESSION_COOKIE;
+}
+
 function sessionCookie(token, url, maxAgeSeconds) {
   const secure = url.protocol === "https:" ? "; Secure" : "";
-  return `${SESSION_COOKIE}=${token}; Path=/; HttpOnly${secure}; SameSite=Lax; Max-Age=${maxAgeSeconds}`;
+  return `${sessionCookieName(url)}=${token}; Path=/; HttpOnly${secure}; SameSite=Lax; Max-Age=${maxAgeSeconds}`;
+}
+
+function clearSessionCookies(url) {
+  const secure = url.protocol === "https:" ? "; Secure" : "";
+  const names =
+    url.protocol === "https:"
+      ? [SESSION_COOKIE_HOST, SESSION_COOKIE]
+      : [SESSION_COOKIE];
+  return names.map(
+    (name) =>
+      `${name}=; Path=/; HttpOnly${secure}; SameSite=Lax; Max-Age=0`
+  );
 }
 
 export function serializeUser(row) {
@@ -124,13 +142,14 @@ export async function getSessionUser(request, env, nowMs = Date.now()) {
   const db = env && env.AUTH_DB;
   if (!db) return null;
   const cookies = parseCookies(request.headers.get("cookie"));
-  const token = cookies[SESSION_COOKIE];
+  const token = cookies[SESSION_COOKIE_HOST] || cookies[SESSION_COOKIE];
   if (!token || token.length > 256) return null;
   const tokenHash = await sha256Hex(token);
   const nowIso = new Date(nowMs).toISOString();
   const row = await db
     .prepare(
-      `SELECT s.id AS session_id, s.expires_at AS session_expires_at, u.*
+      `SELECT s.id AS session_id, s.expires_at AS session_expires_at,
+              s.last_seen_at AS session_last_seen_at, u.*
          FROM sessions s
          JOIN users u ON u.id = s.user_id
         WHERE s.token_hash = ? AND s.expires_at > ?
@@ -139,13 +158,18 @@ export async function getSessionUser(request, env, nowMs = Date.now()) {
     .bind(tokenHash, nowIso)
     .first();
   if (!row) return null;
-  try {
-    await db
-      .prepare("UPDATE sessions SET last_seen_at = ? WHERE id = ?")
-      .bind(nowIso, row.session_id)
-      .run();
-  } catch {
-    // Touch failures should never invalidate a session.
+  const lastSeenMs = Date.parse(row.session_last_seen_at || "");
+  if (!Number.isFinite(lastSeenMs) || nowMs - lastSeenMs >= LAST_SEEN_UPDATE_MS) {
+    try {
+      await db
+        .prepare(
+          "UPDATE sessions SET last_seen_at = ? WHERE id = ? AND last_seen_at = ?"
+        )
+        .bind(nowIso, row.session_id, row.session_last_seen_at)
+        .run();
+    } catch {
+      // Touch failures should never invalidate a session.
+    }
   }
   return row;
 }
@@ -177,7 +201,7 @@ export async function hitThrottle(db, rawKey, windowMs, nowMs) {
   const keyHash = await sha256Hex(rawKey);
   const windowStart = windowStartIso(nowMs, windowMs);
   const nowIso = new Date(nowMs).toISOString();
-  await db
+  const row = await db
     .prepare(
       `INSERT INTO auth_throttle (key_hash, window_start, count, updated_at)
        VALUES (?, ?, 1, ?)
@@ -188,13 +212,10 @@ export async function hitThrottle(db, rawKey, windowMs, nowMs) {
            ELSE 1
          END,
          window_start = excluded.window_start,
-         updated_at = excluded.updated_at`
+         updated_at = excluded.updated_at
+       RETURNING count`
     )
     .bind(keyHash, windowStart, nowIso)
-    .run();
-  const row = await db
-    .prepare("SELECT count FROM auth_throttle WHERE key_hash = ?")
-    .bind(keyHash)
     .first();
   return { count: row ? Number(row.count) : 1, keyHash, windowStart };
 }
@@ -223,10 +244,63 @@ async function clientIp(request) {
   return (request.headers.get("CF-Connecting-IP") || "unknown").slice(0, 80);
 }
 
+async function allowAuthRequest(request, env, key) {
+  const limiter = env && env.AUTH_RATE_LIMITER;
+  const ip = request.headers.get("CF-Connecting-IP");
+  if (!limiter || !ip) return true;
+  try {
+    const result = await limiter.limit({ key: `auth:${key}:${ip}` });
+    return !result || result.success !== false;
+  } catch (error) {
+    console.error(
+      "auth_rate_limit_failed",
+      error && error.message ? error.message : String(error)
+    );
+    // Fail open for limiter outages; D1-backed throttles still apply.
+    return true;
+  }
+}
+
+function rateLimitedResponse() {
+  return json(
+    { error: "Too many attempts. Please wait and try again.", code: "rate_limited" },
+    429,
+    { "Retry-After": "60" }
+  );
+}
+
 async function checkIpRateLimit(db, request, route, nowMs, limit, windowMs) {
   const ip = await clientIp(request);
   const result = await hitThrottle(db, `ip:${route}:${ip}`, windowMs, nowMs);
   return result.count <= limit;
+}
+
+async function reserveGlobalEmailBudget(db, nowMs, dailyBudget) {
+  if (dailyBudget <= 0) return false;
+  const keyHash = await sha256Hex("global:email-budget");
+  const windowStart = windowStartIso(nowMs, DAY_MS);
+  const nowIso = new Date(nowMs).toISOString();
+  // Atomic conditional UPSERT: only increments while below the cap, so
+  // concurrent requests cannot overshoot the daily send budget.
+  const row = await db
+    .prepare(
+      `INSERT INTO auth_throttle (key_hash, window_start, count, updated_at)
+       VALUES (?, ?, 1, ?)
+       ON CONFLICT(key_hash) DO UPDATE SET
+         count = CASE
+           WHEN auth_throttle.window_start = excluded.window_start
+             THEN auth_throttle.count + 1
+           ELSE 1
+         END,
+         window_start = excluded.window_start,
+         updated_at = excluded.updated_at
+       WHERE auth_throttle.window_start <> excluded.window_start
+          OR auth_throttle.count < ?
+       RETURNING count`
+    )
+    .bind(keyHash, windowStart, nowIso, dailyBudget)
+    .first();
+  return Boolean(row);
 }
 
 async function reserveEmailSend(db, emailNormalized, nowMs, env) {
@@ -235,11 +309,7 @@ async function reserveEmailSend(db, emailNormalized, nowMs, env) {
     Number.isFinite(configured) && configured >= 0
       ? Math.floor(configured)
       : DEFAULT_EMAIL_DAILY_BUDGET;
-
-  const globalBefore = await peekThrottle(db, "global:email-budget", DAY_MS, nowMs);
-  if (globalBefore >= dailyBudget) {
-    return { ok: false, reason: "budget" };
-  }
+  if (dailyBudget <= 0) return { ok: false, reason: "budget" };
 
   const perEmail = await hitThrottle(
     db,
@@ -251,10 +321,8 @@ async function reserveEmailSend(db, emailNormalized, nowMs, env) {
     return { ok: false, reason: "throttled" };
   }
 
-  const global = await hitThrottle(db, "global:email-budget", DAY_MS, nowMs);
-  if (global.count > dailyBudget) {
-    return { ok: false, reason: "budget" };
-  }
+  const reserved = await reserveGlobalEmailBudget(db, nowMs, dailyBudget);
+  if (!reserved) return { ok: false, reason: "budget" };
   return { ok: true };
 }
 
@@ -384,13 +452,6 @@ async function handleRegister(request, env, url, nowMs) {
     return json({ error: passwordError, code: "invalid_password" }, 400);
   }
 
-  if (!(await checkIpRateLimit(db, request, "register", nowMs, 20, 10 * MINUTE_MS))) {
-    return json(
-      { error: "Too many attempts. Please wait and try again.", code: "rate_limited" },
-      429
-    );
-  }
-
   const turnstile = await verifyTurnstile(
     request,
     env,
@@ -398,6 +459,13 @@ async function handleRegister(request, env, url, nowMs) {
   );
   if (!turnstile.ok) {
     return turnstileFailure(turnstile.missing ? "turnstile_required" : "turnstile_failed");
+  }
+
+  if (!(await checkIpRateLimit(db, request, "register", nowMs, 20, 10 * MINUTE_MS))) {
+    return json(
+      { error: "Too many attempts. Please wait and try again.", code: "rate_limited" },
+      429
+    );
   }
 
   const email = payload.email.trim();
@@ -534,53 +602,44 @@ async function handleVerify(request, env, nowMs) {
       400
     );
   }
-  if (!(await checkIpRateLimit(db, request, "verify", nowMs, 60, 10 * MINUTE_MS))) {
-    return json(
-      { error: "Too many attempts. Please wait and try again.", code: "rate_limited" },
-      429
-    );
-  }
-
   const tokenHash = await sha256Hex(token);
   const nowIso = new Date(nowMs).toISOString();
-  const row = await db
+  // Atomic single-use claim; concurrent verify calls cannot both succeed.
+  const claim = await db
     .prepare(
-      `SELECT ev.id, ev.user_id, ev.expires_at, ev.used_at,
-              u.email_verified_at
-         FROM email_verifications ev
-         JOIN users u ON u.id = ev.user_id
-        WHERE ev.token_hash = ?`
+      `UPDATE email_verifications
+          SET used_at = ?
+        WHERE token_hash = ?
+          AND used_at IS NULL
+          AND expires_at > ?
+          AND EXISTS (
+            SELECT 1 FROM users u
+             WHERE u.id = email_verifications.user_id
+               AND u.email_verified_at IS NULL
+          )
+        RETURNING id, user_id`
     )
-    .bind(tokenHash)
+    .bind(nowIso, tokenHash, nowIso)
     .first();
-  if (
-    !row ||
-    row.used_at ||
-    row.email_verified_at ||
-    row.expires_at <= nowIso
-  ) {
+  if (!claim) {
     return json(
       { error: "This verification link is invalid or has expired.", code: "invalid_token" },
       400
     );
   }
 
-  await db
-    .prepare("UPDATE email_verifications SET used_at = ? WHERE id = ?")
-    .bind(nowIso, row.id)
-    .run();
-  await db
-    .prepare(
-      "UPDATE email_verifications SET used_at = ? WHERE user_id = ? AND used_at IS NULL"
-    )
-    .bind(nowIso, row.user_id)
-    .run();
-  await db
-    .prepare(
-      "UPDATE users SET email_verified_at = ?, updated_at = ? WHERE id = ? AND email_verified_at IS NULL"
-    )
-    .bind(nowIso, nowIso, row.user_id)
-    .run();
+  await db.batch([
+    db
+      .prepare(
+        "UPDATE email_verifications SET used_at = ? WHERE user_id = ? AND used_at IS NULL"
+      )
+      .bind(nowIso, claim.user_id),
+    db
+      .prepare(
+        "UPDATE users SET email_verified_at = ?, updated_at = ? WHERE id = ? AND email_verified_at IS NULL"
+      )
+      .bind(nowIso, nowIso, claim.user_id),
+  ]);
 
   return json({ ok: true, message: "Email verified. You can log in now." });
 }
@@ -593,6 +652,15 @@ async function handleResendVerification(request, env, url, nowMs) {
 
   const emailError = validateEmail(payload.email);
   if (emailError) return json({ error: emailError, code: "invalid_email" }, 400);
+
+  const turnstile = await verifyTurnstile(
+    request,
+    env,
+    payload.turnstile_token
+  );
+  if (!turnstile.ok) {
+    return turnstileFailure(turnstile.missing ? "turnstile_required" : "turnstile_failed");
+  }
 
   if (
     !(await checkIpRateLimit(
@@ -608,15 +676,6 @@ async function handleResendVerification(request, env, url, nowMs) {
       { error: "Too many attempts. Please wait and try again.", code: "rate_limited" },
       429
     );
-  }
-
-  const turnstile = await verifyTurnstile(
-    request,
-    env,
-    payload.turnstile_token
-  );
-  if (!turnstile.ok) {
-    return turnstileFailure(turnstile.missing ? "turnstile_required" : "turnstile_failed");
   }
 
   const emailNormalized = normalizeEmail(payload.email);
@@ -709,7 +768,17 @@ async function handleLogin(request, env, url, nowMs) {
     return json({ error: "Incorrect email or password.", code: "invalid_credentials" }, 401);
   }
 
-  const ip = await clientIp(request);
+  const turnstile = await verifyTurnstile(
+    request,
+    env,
+    payload.turnstile_token
+  );
+  if (!turnstile.ok) {
+    return turnstileFailure(
+      turnstile.missing ? "turnstile_required" : "turnstile_failed"
+    );
+  }
+
   if (
     !(await checkIpRateLimit(db, request, "login", nowMs, 120, 15 * MINUTE_MS))
   ) {
@@ -719,24 +788,21 @@ async function handleLogin(request, env, url, nowMs) {
     );
   }
 
+  const ip = await clientIp(request);
   const emailNormalized = normalizeEmail(payload.email);
   const failKey = `login-fail:${ip}:${emailNormalized}`;
+  const emailFailKey = `login-fail-email:${emailNormalized}`;
   const failures = await peekThrottle(db, failKey, 15 * MINUTE_MS, nowMs);
-  if (failures >= 10) {
+  const emailFailures = await peekThrottle(
+    db,
+    emailFailKey,
+    15 * MINUTE_MS,
+    nowMs
+  );
+  if (failures >= 10 || emailFailures >= 10) {
     return json(
       { error: "Too many login attempts. Please wait and try again.", code: "too_many_attempts" },
       429
-    );
-  }
-
-  const turnstile = await verifyTurnstile(
-    request,
-    env,
-    payload.turnstile_token
-  );
-  if (!turnstile.ok) {
-    return turnstileFailure(
-      turnstile.missing ? "turnstile_required" : "turnstile_failed"
     );
   }
 
@@ -750,6 +816,7 @@ async function handleLogin(request, env, url, nowMs) {
 
   if (!user || !passwordOk) {
     await hitThrottle(db, failKey, 15 * MINUTE_MS, nowMs);
+    await hitThrottle(db, emailFailKey, 15 * MINUTE_MS, nowMs);
     return json(
       { error: "Incorrect email or password.", code: "invalid_credentials" },
       401
@@ -768,6 +835,7 @@ async function handleLogin(request, env, url, nowMs) {
   }
 
   await clearThrottle(db, failKey);
+  await clearThrottle(db, emailFailKey);
   const setCookie = await createSession(db, user.id, nowMs, url);
   return json(
     {
@@ -784,8 +852,12 @@ async function handleLogin(request, env, url, nowMs) {
 async function handleLogout(request, env, url) {
   const db = env.AUTH_DB;
   const cookies = parseCookies(request.headers.get("cookie"));
-  const token = cookies[SESSION_COOKIE];
-  if (token && token.length <= 256) {
+  const tokens = new Set();
+  for (const name of [SESSION_COOKIE_HOST, SESSION_COOKIE]) {
+    const token = cookies[name];
+    if (token && token.length <= 256) tokens.add(token);
+  }
+  for (const token of tokens) {
     const tokenHash = await sha256Hex(token);
     await db
       .prepare("DELETE FROM sessions WHERE token_hash = ?")
@@ -795,7 +867,7 @@ async function handleLogout(request, env, url) {
   return json(
     { ok: true },
     200,
-    { "Set-Cookie": sessionCookie("", url, 0) }
+    { "Set-Cookie": clearSessionCookies(url) }
   );
 }
 
@@ -818,6 +890,15 @@ async function handleForgotPassword(request, env, url, nowMs) {
   const emailError = validateEmail(payload.email);
   if (emailError) return json({ error: emailError, code: "invalid_email" }, 400);
 
+  const turnstile = await verifyTurnstile(
+    request,
+    env,
+    payload.turnstile_token
+  );
+  if (!turnstile.ok) {
+    return turnstileFailure(turnstile.missing ? "turnstile_required" : "turnstile_failed");
+  }
+
   if (
     !(await checkIpRateLimit(
       db,
@@ -832,15 +913,6 @@ async function handleForgotPassword(request, env, url, nowMs) {
       { error: "Too many attempts. Please wait and try again.", code: "rate_limited" },
       429
     );
-  }
-
-  const turnstile = await verifyTurnstile(
-    request,
-    env,
-    payload.turnstile_token
-  );
-  if (!turnstile.ok) {
-    return turnstileFailure(turnstile.missing ? "turnstile_required" : "turnstile_failed");
   }
 
   const emailNormalized = normalizeEmail(payload.email);
@@ -928,6 +1000,15 @@ async function handleResetPassword(request, env, nowMs) {
     return json({ error: passwordError, code: "invalid_password" }, 400);
   }
 
+  const turnstile = await verifyTurnstile(
+    request,
+    env,
+    payload.turnstile_token
+  );
+  if (!turnstile.ok) {
+    return turnstileFailure(turnstile.missing ? "turnstile_required" : "turnstile_failed");
+  }
+
   if (
     !(await checkIpRateLimit(
       db,
@@ -942,15 +1023,6 @@ async function handleResetPassword(request, env, nowMs) {
       { error: "Too many attempts. Please wait and try again.", code: "rate_limited" },
       429
     );
-  }
-
-  const turnstile = await verifyTurnstile(
-    request,
-    env,
-    payload.turnstile_token
-  );
-  if (!turnstile.ok) {
-    return turnstileFailure(turnstile.missing ? "turnstile_required" : "turnstile_failed");
   }
 
   const tokenHash = await sha256Hex(payload.token);
@@ -971,35 +1043,48 @@ async function handleResetPassword(request, env, nowMs) {
   }
 
   const password = await hashPassword(payload.password);
-  await db
+  const claim = await db
     .prepare(
-      `UPDATE users
-          SET password_hash = ?, password_salt = ?, password_iterations = ?,
-              updated_at = ?
-        WHERE id = ?`
+      `UPDATE password_resets
+          SET used_at = ?
+        WHERE token_hash = ?
+          AND used_at IS NULL
+          AND expires_at > ?
+        RETURNING id, user_id`
     )
-    .bind(
-      password.hash,
-      password.salt,
-      password.iterations,
-      nowIso,
-      row.user_id
-    )
-    .run();
-  await db
-    .prepare("UPDATE password_resets SET used_at = ? WHERE id = ?")
-    .bind(nowIso, row.id)
-    .run();
-  await db
-    .prepare(
-      "UPDATE password_resets SET used_at = ? WHERE user_id = ? AND used_at IS NULL"
-    )
-    .bind(nowIso, row.user_id)
-    .run();
-  await db
-    .prepare("DELETE FROM sessions WHERE user_id = ?")
-    .bind(row.user_id)
-    .run();
+    .bind(nowIso, tokenHash, nowIso)
+    .first();
+  if (!claim) {
+    return json(
+      { error: "This reset link is invalid or has expired.", code: "invalid_token" },
+      400
+    );
+  }
+
+  await db.batch([
+    db
+      .prepare(
+        `UPDATE users
+            SET password_hash = ?, password_salt = ?, password_iterations = ?,
+                updated_at = ?
+          WHERE id = ?`
+      )
+      .bind(
+        password.hash,
+        password.salt,
+        password.iterations,
+        nowIso,
+        claim.user_id
+      ),
+    db
+      .prepare(
+        "UPDATE password_resets SET used_at = ? WHERE user_id = ? AND used_at IS NULL"
+      )
+      .bind(nowIso, claim.user_id),
+    db
+      .prepare("DELETE FROM sessions WHERE user_id = ?")
+      .bind(claim.user_id),
+  ]);
 
   return json({
     ok: true,
@@ -1015,6 +1100,9 @@ export async function handleAuthRequest(request, env, url) {
   if (path === "/api/auth/me") {
     if (request.method !== "GET") {
       return json({ error: "Method not allowed." }, 405, { Allow: "GET" });
+    }
+    if (!(await allowAuthRequest(request, env, "me"))) {
+      return rateLimitedResponse();
     }
     if (!db) return json({ error: "Accounts are unavailable right now." }, 503);
     return handleMe(request, env, nowMs);
@@ -1035,6 +1123,9 @@ export async function handleAuthRequest(request, env, url) {
   }
   if (!originAllowed(request, url)) {
     return json({ error: "Forbidden." }, 403);
+  }
+  if (!(await allowAuthRequest(request, env, path))) {
+    return rateLimitedResponse();
   }
   if (!db) return json({ error: "Accounts are unavailable right now." }, 503);
 

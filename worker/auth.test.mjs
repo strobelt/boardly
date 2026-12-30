@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { handleAppRequest } from "./app.mjs";
 import { mergeDaily } from "./progress.mjs";
@@ -10,9 +10,12 @@ const ROOT = new URL("..", import.meta.url).pathname;
 function createD1() {
   const sqlite = new DatabaseSync(":memory:");
   sqlite.exec("PRAGMA foreign_keys = ON;");
-  sqlite.exec(
-    readFileSync(`${ROOT}migrations-auth/0001_create_accounts.sql`, "utf8")
-  );
+  const migrations = readdirSync(`${ROOT}migrations-auth`).sort();
+  for (const file of migrations) {
+    if (file.endsWith(".sql")) {
+      sqlite.exec(readFileSync(`${ROOT}migrations-auth/${file}`, "utf8"));
+    }
+  }
 
   function wrap(sql, params = []) {
     return {
@@ -322,7 +325,13 @@ test("registration validates fields, verifies email, and manages sessions", asyn
     assert.equal(login.json.user.username, "Player_One");
     assert.equal(login.json.user.email, "Player@Example.com");
     const cookie = cookieFrom(login.response);
-    assert.match(cookie, /^boardle_session=/);
+    assert.match(cookie, /^__Host-boardle_session=/);
+    const setCookie = login.response.headers.get("set-cookie");
+    assert.match(setCookie, /Path=\//);
+    assert.match(setCookie, /HttpOnly/);
+    assert.match(setCookie, /Secure/);
+    assert.match(setCookie, /SameSite=Lax/);
+    assert.doesNotMatch(setCookie, /Domain=/i);
 
     const me = await call(env, "/api/auth/me", { method: "GET", cookie });
     assert.equal(me.response.status, 200);
@@ -727,6 +736,185 @@ test("mergeDaily follows deterministic conflict rules", () => {
   assert.equal(mergeDaily(fastWin, slowWin), fastWin);
   assert.equal(mergeDaily(slowWin, lost), slowWin);
   assert.equal(mergeDaily(lost, slowWin), slowWin);
+});
+
+test("Turnstile failures and edge limits stop before D1 writes", async () => {
+  const db = createD1();
+  const env = baseEnv(db);
+  const fetchStub = installFetchStub();
+  const throttleCount = () =>
+    Number(
+      db.sqlite.prepare("SELECT COUNT(*) AS count FROM auth_throttle").get()
+        .count
+    );
+  try {
+    const before = throttleCount();
+    const missing = await call(env, "/api/auth/register", {
+      body: {
+        email: "blocked@example.com",
+        username: "blocked_one",
+        password: "password123",
+      },
+    });
+    assert.equal(missing.response.status, 400);
+    assert.equal(missing.json.code, "turnstile_required");
+
+    const bad = await call(env, "/api/auth/login", {
+      body: {
+        email: "blocked@example.com",
+        password: "password123",
+        turnstile_token: "bad-token",
+      },
+    });
+    assert.equal(bad.response.status, 400);
+    assert.equal(bad.json.code, "turnstile_failed");
+    assert.equal(throttleCount(), before);
+
+    const limitedEnv = baseEnv(db, {
+      AUTH_RATE_LIMITER: {
+        async limit() {
+          return { success: false };
+        },
+      },
+    });
+    const limited = await call(limitedEnv, "/api/auth/login", {
+      headers: { "CF-Connecting-IP": "203.0.113.9" },
+      body: {
+        email: "blocked@example.com",
+        password: "password123",
+        turnstile_token: "good-token",
+      },
+    });
+    assert.equal(limited.response.status, 429);
+    assert.equal(limited.json.code, "rate_limited");
+    assert.equal(throttleCount(), before);
+  } finally {
+    fetchStub.restore();
+  }
+});
+
+test("login failures lock an email across many IPs", async () => {
+  const db = createD1();
+  const env = baseEnv(db);
+  const fetchStub = installFetchStub();
+  try {
+    await createVerifiedUser(env, fetchStub, {
+      email: "lock@example.com",
+      username: "lock_user",
+      password: "password123",
+    });
+    for (let i = 0; i < 10; i += 1) {
+      const failed = await call(env, "/api/auth/login", {
+        headers: { "CF-Connecting-IP": `198.51.100.${i + 1}` },
+        body: {
+          email: "lock@example.com",
+          password: "wrong-password",
+          turnstile_token: "good-token",
+        },
+      });
+      assert.equal(failed.response.status, 401, JSON.stringify(failed.json));
+    }
+    const locked = await call(env, "/api/auth/login", {
+      headers: { "CF-Connecting-IP": "198.51.100.99" },
+      body: {
+        email: "lock@example.com",
+        password: "password123",
+        turnstile_token: "good-token",
+      },
+    });
+    assert.equal(locked.response.status, 429);
+    assert.equal(locked.json.code, "too_many_attempts");
+  } finally {
+    fetchStub.restore();
+  }
+});
+
+test("session last_seen_at is written at most once per hour", async () => {
+  const db = createD1();
+  const env = baseEnv(db);
+  const fetchStub = installFetchStub();
+  const lastSeen = () =>
+    db.sqlite
+      .prepare("SELECT last_seen_at FROM sessions ORDER BY created_at DESC LIMIT 1")
+      .get().last_seen_at;
+  try {
+    const { cookie } = await createVerifiedUser(env, fetchStub);
+    const first = lastSeen();
+    const me = await call(env, "/api/auth/me", { method: "GET", cookie });
+    assert.equal(me.response.status, 200);
+    assert.equal(lastSeen(), first);
+
+    const old = new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString();
+    db.sqlite.prepare("UPDATE sessions SET last_seen_at = ?").run(old);
+    const refreshed = await call(env, "/api/auth/me", { method: "GET", cookie });
+    assert.equal(refreshed.response.status, 200);
+    const updated = lastSeen();
+    assert.notEqual(updated, old);
+    assert.ok(Date.parse(updated) > Date.now() - 60 * 1000);
+  } finally {
+    fetchStub.restore();
+  }
+});
+
+test("verification tokens are consumed atomically", async () => {
+  const db = createD1();
+  const env = baseEnv(db);
+  const fetchStub = installFetchStub();
+  try {
+    const register = await call(env, "/api/auth/register", {
+      body: {
+        email: "race-verify@example.com",
+        username: "race_verify",
+        password: "password123",
+        turnstile_token: "good-token",
+      },
+    });
+    assert.equal(register.response.status, 201);
+    const token = tokenFromEmail(fetchStub.sentEmails.at(-1), "verify");
+    const [first, second] = await Promise.all([
+      call(env, "/api/auth/verify", { body: { token } }),
+      call(env, "/api/auth/verify", { body: { token } }),
+    ]);
+    const statuses = [first.response.status, second.response.status].sort(
+      (a, b) => a - b
+    );
+    assert.deepEqual(statuses, [200, 400]);
+  } finally {
+    fetchStub.restore();
+  }
+});
+
+test("daily email budget is enforced atomically under concurrency", async () => {
+  const db = createD1();
+  const env = baseEnv(db, { EMAIL_DAILY_BUDGET: "1" });
+  const fetchStub = installFetchStub();
+  try {
+    const [first, second] = await Promise.all([
+      call(env, "/api/auth/register", {
+        body: {
+          email: "race-one@example.com",
+          username: "race_one",
+          password: "password123",
+          turnstile_token: "good-token",
+        },
+      }),
+      call(env, "/api/auth/register", {
+        body: {
+          email: "race-two@example.com",
+          username: "race_two",
+          password: "password123",
+          turnstile_token: "good-token",
+        },
+      }),
+    ]);
+    const statuses = [first.response.status, second.response.status].sort(
+      (a, b) => a - b
+    );
+    assert.deepEqual(statuses, [201, 429]);
+    assert.equal(fetchStub.sentEmails.length, 1);
+  } finally {
+    fetchStub.restore();
+  }
 });
 
 test("account routes use the auth database binding only", async () => {
