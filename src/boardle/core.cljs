@@ -1358,9 +1358,9 @@
                         :credentials "same-origin"}
            headers #js {}]
        (when body
-         (set! (.-Content-Type headers) "application/json")
-         (set! (.-body options) (js/JSON.stringify (clj->js body))))
-       (set! (.-headers options) headers)
+         (aset headers "Content-Type" "application/json")
+         (aset options "body" (js/JSON.stringify (clj->js body))))
+       (aset options "headers" headers)
        (-> (js/fetch path options)
            (.then (fn [response]
                     (-> (response-json response)
