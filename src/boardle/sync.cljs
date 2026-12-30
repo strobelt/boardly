@@ -73,3 +73,11 @@
 (defn local-preferences->server [theme mode]
   {:theme (name theme)
    :mode (name mode)})
+
+(defn server-preferences-newer?
+  "True when server preferences should replace local preferences. A server
+  payload older than the local change is stale and must not overwrite it."
+  [local-at server-at]
+  (or (nil? local-at)
+      (and (some? server-at)
+           (pos? (compare server-at local-at)))))

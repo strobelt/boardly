@@ -306,9 +306,90 @@ a:hover {
 .modal-close:focus-visible,
 .mode-button:focus-visible,
 .primary-button:focus-visible,
-.link-button:focus-visible {
+.link-button:focus-visible,
+.theme-option:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 3px;
+}
+
+/* Theme switcher */
+
+.theme-switcher {
+  position: relative;
+  display: inline-flex;
+}
+
+.theme-popover-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  cursor: default;
+}
+
+.theme-popover {
+  position: absolute;
+  top: 50%;
+  z-index: 31;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 138px;
+  padding: 6px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: 0 14px 36px rgba(15, 23, 42, 0.18);
+  transform: translateY(-50%);
+}
+
+.theme-popover--left {
+  right: calc(100% + 10px);
+}
+
+.theme-popover--right {
+  left: calc(100% + 10px);
+}
+
+.theme-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.84rem;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.16s ease, color 0.16s ease;
+}
+
+.theme-option:hover {
+  background: var(--surface-2);
+}
+
+.theme-option--active {
+  background: var(--accent-soft);
+  font-weight: 700;
+}
+
+.theme-option--active svg {
+  color: var(--accent);
+}
+
+.theme-option-label {
+  min-width: 0;
+}
+
+.theme-option-check {
+  margin-left: auto;
+  color: var(--accent);
+  font-size: 0.78rem;
 }
 
 /* Layout */

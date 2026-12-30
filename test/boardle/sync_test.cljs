@@ -73,3 +73,13 @@
   (is (= {} (sync/server-preferences->local {:theme "neon" :mode "weekly"})))
   (is (= {:theme "system" :mode "daily"}
          (sync/local-preferences->server :system :daily))))
+
+(deftest stale-server-preferences-do-not-overwrite-newer-local-changes
+  (is (sync/server-preferences-newer? nil "2026-12-01T12:00:00.000Z"))
+  (is (sync/server-preferences-newer? "2026-12-01T12:00:00.000Z"
+                                       "2026-12-01T12:00:01.000Z"))
+  (is (not (sync/server-preferences-newer? "2026-12-01T12:00:01.000Z"
+                                            "2026-12-01T12:00:00.000Z")))
+  (is (not (sync/server-preferences-newer? "2026-12-01T12:00:00.000Z"
+                                            "2026-12-01T12:00:00.000Z")))
+  (is (not (sync/server-preferences-newer? "2026-12-01T12:00:00.000Z" nil))))

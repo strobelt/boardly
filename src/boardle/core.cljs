@@ -82,6 +82,7 @@
 (def adopt-pending? (atom false))
 (def adopt-in-flight? (atom false))
 (def preferences-updated-at (atom (safe-get-item prefs-updated-storage-key)))
+(def sync-debounce-ms 700)
 
 (def install-prompt (atom nil))
 (def install-hint-dismissed?
@@ -323,7 +324,9 @@
 ;; Theme
 
 (defn stored-theme []
-  (safe-get-item "boardle-theme"))
+  (let [value (safe-get-item "boardle-theme")]
+    (when (contains? #{"light" "dark" "system"} value)
+      (keyword value))))
 
 (defn system-dark? []
   (try (.-matches (js/matchMedia "(prefers-color-scheme: dark)"))
@@ -333,6 +336,8 @@
 (def theme (atom (if (= @theme-preference :system)
                    (if (system-dark?) "dark" "light")
                    (name @theme-preference))))
+(def theme-menu-open? (atom false))
+(def theme-popover-side (atom :left))
 
 (defn apply-theme! []
   (let [next-theme (if (= @theme-preference :system)
@@ -343,9 +348,9 @@
     (doseq [meta (array-seq (.querySelectorAll js/document "meta[name=theme-color]"))]
       (.setAttribute meta "content" (if (= next-theme "dark") "#0b1020" "#f4f7fb")))))
 
-(defn toggle-theme []
-  (reset! theme-preference (if (= @theme "dark") :light :dark))
-  (safe-set-item! "boardle-theme" (name @theme-preference))
+(defn set-theme-preference! [preference]
+  (reset! theme-preference preference)
+  (safe-set-item! "boardle-theme" (name preference))
   (apply-theme!)
   (touch-preferences!))
 
@@ -1463,10 +1468,9 @@
       (initialize-game!))))
 
 (defn apply-server-preferences-if-needed! [prefs prefs-at reinitialize?]
-  (when prefs
-    (when (or (nil? @preferences-updated-at)
-              (and prefs-at (not= prefs-at @preferences-updated-at)))
-      (apply-account-preferences! prefs prefs-at reinitialize?))))
+  (when (and prefs
+             (sync/server-preferences-newer? @preferences-updated-at prefs-at))
+    (apply-account-preferences! prefs prefs-at reinitialize?)))
 
 (defn write-server-daily! [server-daily]
   (if-let [mapped (sync/server-daily->local server-daily)]
@@ -1544,50 +1548,55 @@
   []
   (when (and @auth-user
              (not @adopt-pending?)
-             (not @sync-in-flight?)
              (not @applying-sync?))
-    (reset! sync-in-flight? true)
-    (reset! sync-status :syncing)
-    (let [local-daily (read-daily-state)
-          prefs-at @preferences-updated-at
-          body (cond-> {}
-                 local-daily
-                 (assoc :daily
-                        (sync/local-state->server
-                         (assoc local-daily :updated-at
-                                (or (:updated-at local-daily) (now-iso)))))
-                 prefs-at
-                 (assoc :preferences
-                        (sync/local-preferences->server @theme-preference @mode)
-                        :preferences_updated_at prefs-at))
-          handle-response
-          (fn [{:keys [ok status data]}]
-            (reset! sync-in-flight? false)
-            (cond
-              (and ok data)
-              (do
-                (apply-sync-payload! data)
-                (when @sync-dirty?
-                  (schedule-sync!)))
+    (if @sync-in-flight?
+      (reset! sync-dirty? true)
+      (do
+        (when-let [timer @sync-timer]
+          (js/clearTimeout timer)
+          (reset! sync-timer nil))
+        (reset! sync-in-flight? true)
+        (reset! sync-status :syncing)
+        (let [local-daily (read-daily-state)
+              prefs-at @preferences-updated-at
+              body (cond-> {}
+                     local-daily
+                     (assoc :daily
+                            (sync/local-state->server
+                             (assoc local-daily :updated-at
+                                    (or (:updated-at local-daily) (now-iso)))))
+                     prefs-at
+                     (assoc :preferences
+                            (sync/local-preferences->server @theme-preference @mode)
+                            :preferences_updated_at prefs-at))
+              handle-response
+              (fn [{:keys [ok status data]}]
+                (reset! sync-in-flight? false)
+                (cond
+                  (and ok data)
+                  (do
+                    (apply-sync-payload! data)
+                    (when @sync-dirty?
+                      (schedule-sync!)))
 
-              (= status 401)
-              (do
-                (reset! auth-user nil)
-                (reset! sync-status :idle)
-                (reset! sync-dirty? false))
+                  (= status 401)
+                  (do
+                    (reset! auth-user nil)
+                    (reset! sync-status :idle)
+                    (reset! sync-dirty? false))
 
-              :else
-              (reset! sync-status :pending)))
-          path (str "/api/progress?date=" @daily-date)]
-      (reset! sync-dirty? false)
-      (let [request (if (empty? body)
-                      (api-request! path)
-                      (api-request! path {:method "PUT" :body body}))]
-        (-> request
-            (.then handle-response)
-            (.catch (fn [_]
-                      (reset! sync-in-flight? false)
-                      (reset! sync-status :pending))))))))
+                  :else
+                  (reset! sync-status :pending)))
+              path (str "/api/progress?date=" @daily-date)]
+          (reset! sync-dirty? false)
+          (let [request (if (empty? body)
+                          (api-request! path)
+                          (api-request! path {:method "PUT" :body body}))]
+            (-> request
+                (.then handle-response)
+                (.catch (fn [_]
+                          (reset! sync-in-flight? false)
+                          (reset! sync-status :pending))))))))))
 
 (defn schedule-sync! []
   (when (and @auth-user (not @applying-sync?))
@@ -1600,7 +1609,7 @@
              (fn []
                (reset! sync-timer nil)
                (sync-now!))
-             650))))
+             sync-debounce-ms))))
 
 (defn touch-preferences! []
   (let [iso (now-iso)]
@@ -2287,23 +2296,84 @@
              :on-click #(set-mode! :free)}
     "Free play"]])
 
-(defn theme-toggle []
-  (let [dark? (= @theme "dark")]
+(defn theme-icon [preference]
+  (case preference
+    :light
+    [:svg {:viewBox "0 0 24 24" :width "18" :height "18" :fill "none"
+           :stroke "currentColor" :stroke-width "2"
+           :stroke-linecap "round" :stroke-linejoin "round"
+           :aria-hidden "true"}
+     [:circle {:cx "12" :cy "12" :r "4"}]
+     [:path {:d "M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"}]]
+    :dark
+    [:svg {:viewBox "0 0 24 24" :width "18" :height "18" :fill "none"
+           :stroke "currentColor" :stroke-width "2"
+           :stroke-linecap "round" :stroke-linejoin "round"
+           :aria-hidden "true"}
+     [:path {:d "M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"}]]
+    [:svg {:viewBox "0 0 24 24" :width "18" :height "18" :fill "none"
+           :stroke "currentColor" :stroke-width "2"
+           :stroke-linecap "round" :stroke-linejoin "round"
+           :aria-hidden "true"}
+     [:rect {:x "2" :y "3" :width "20" :height "14" :rx "2"}]
+     [:path {:d "M8 21h8M12 17v4"}]]))
+
+(defn theme-preference-label [preference]
+  (case preference
+    :light "Light"
+    :dark "Dark"
+    :system "System"
+    "System"))
+
+(defn theme-option [preference label]
+  (let [selected? (= @theme-preference preference)]
     [:button {:type "button"
-              :class "icon-button"
-              :aria-label (if dark? "Switch to light mode" "Switch to dark mode")
-              :title (if dark? "Switch to light mode" "Switch to dark mode")
-              :on-click toggle-theme}
-     (if dark?
-       [:svg {:viewBox "0 0 24 24" :width "18" :height "18" :fill "none"
-              :stroke "currentColor" :stroke-width "2"
-              :stroke-linecap "round" :stroke-linejoin "round"}
-        [:circle {:cx "12" :cy "12" :r "4"}]
-        [:path {:d "M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"}]]
-       [:svg {:viewBox "0 0 24 24" :width "18" :height "18" :fill "none"
-              :stroke "currentColor" :stroke-width "2"
-              :stroke-linecap "round" :stroke-linejoin "round"}
-        [:path {:d "M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"}]])]))
+              :class (str "theme-option"
+                          (when selected? " theme-option--active"))
+              :role "menuitemradio"
+              :aria-checked (if selected? "true" "false")
+              :on-click (fn []
+                          (set-theme-preference! preference)
+                          (reset! theme-menu-open? false))}
+     (theme-icon preference)
+     [:span {:class "theme-option-label"} label]
+     (when selected?
+       [:span {:class "theme-option-check" :aria-hidden "true"} "✓"])]))
+
+(defn toggle-theme-menu! []
+  (if @theme-menu-open?
+    (reset! theme-menu-open? false)
+    (let [button (js/document.getElementById "theme-toggle-button")
+          rect (when button (.getBoundingClientRect button))]
+      (reset! theme-popover-side
+              (if (and rect (< (.-left rect) 170)) :right :left))
+      (reset! theme-menu-open? true))))
+
+(defn theme-toggle []
+  (let [preference (if (contains? #{:light :dark :system} @theme-preference)
+                     @theme-preference
+                     :system)
+        label (theme-preference-label preference)]
+    [:div {:class "theme-switcher"}
+     [:button {:id "theme-toggle-button"
+               :type "button"
+               :class "icon-button"
+               :aria-label (str "Color theme: " label)
+               :title "Change color theme"
+               :aria-haspopup "menu"
+               :aria-expanded (if @theme-menu-open? "true" "false")
+               :on-click toggle-theme-menu!}
+      (theme-icon preference)]
+     (when @theme-menu-open?
+       [:div {:class "theme-popover-backdrop"
+              :on-click #(reset! theme-menu-open? false)}]
+       [:div {:class (str "theme-popover theme-popover--"
+                          (name @theme-popover-side))
+              :role "menu"
+              :aria-label "Color theme"}
+        (theme-option :light "Light")
+        (theme-option :dark "Dark")
+        (theme-option :system "System")])]))
 
 ;; ---------------------------------------------------------------------------
 ;; Panels
@@ -2476,6 +2546,7 @@
         (reset! stats-open? false)
         (reset! archive-open? false)
         (reset! image-open? false)
+        (reset! theme-menu-open? false)
         (when @howto-open? (close-howto!))
         (when @auth-modal-open? (close-auth-modal!))))))
 
