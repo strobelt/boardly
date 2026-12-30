@@ -142,7 +142,11 @@ export async function getSessionUser(request, env, nowMs = Date.now()) {
   const db = env && env.AUTH_DB;
   if (!db) return null;
   const cookies = parseCookies(request.headers.get("cookie"));
-  const token = cookies[SESSION_COOKIE_HOST] || cookies[SESSION_COOKIE];
+  const requestUrl = new URL(request.url);
+  const token =
+    requestUrl.protocol === "https:"
+      ? cookies[SESSION_COOKIE_HOST]
+      : cookies[SESSION_COOKIE];
   if (!token || token.length > 256) return null;
   const tokenHash = await sha256Hex(token);
   const nowIso = new Date(nowMs).toISOString();
