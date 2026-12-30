@@ -6,7 +6,7 @@
     "build": "shadow-cljs release app",
     "build:ci": "bash scripts/build-cloudflare.sh",
     "test": "shadow-cljs compile test && npm run test:worker",
-    "test:worker": "node --test worker/index.test.mjs",
+    "test:worker": "node --test worker/*.test.mjs",
     "db:migrate": "wrangler d1 migrations apply boardle-analytics --remote",
     "db:migrate:local": "wrangler d1 migrations apply boardle-analytics --local",
     "analytics:report": "node scripts/analytics-report.mjs",

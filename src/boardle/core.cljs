@@ -1,11 +1,12 @@
 (ns boardle.core
-  (:require [reagent.core :refer [atom]]
+  (:require [reagent.core :as r :refer [atom]]
             [reagent.dom :as d]
             [cljs.reader :as reader]
             [clojure.string :as str]
             ["react-select/creatable" :default Select]
             [boardle.logic :as logic]
-            [boardle.analytics :as analytics]))
+            [boardle.analytics :as analytics]
+            [boardle.sync :as sync]))
 
 ;; ---------------------------------------------------------------------------
 ;; State
@@ -34,7 +35,11 @@
 (def today-date (atom @daily-date))
 (def daily-storage-key "boardle-daily")
 (def stats-storage-key "boardle-stats")
+(def prefs-updated-storage-key "boardle-prefs-updated")
 (def max-guesses logic/max-guesses)
+
+(declare schedule-sync! touch-preferences! sync-now! adopt-account!
+         init-auth! handle-auth-url-tokens!)
 
 ;; ---------------------------------------------------------------------------
 ;; Storage helpers
@@ -47,6 +52,35 @@
 
 (defn safe-remove-item! [key]
   (try (.removeItem js/localStorage key) (catch :default _ nil)))
+
+(defn now-iso []
+  (.toISOString (js/Date.)))
+
+;; Accounts and cross-browser sync state.
+(def auth-user (atom nil))
+(def auth-modal-open? (atom false))
+(def auth-view (atom :login))
+(def auth-email (atom ""))
+(def auth-username (atom ""))
+(def auth-password (atom ""))
+(def auth-confirm-password (atom ""))
+(def auth-reset-token (atom nil))
+(def auth-busy? (atom false))
+(def auth-error (atom nil))
+(def auth-message (atom nil))
+(def auth-verify-ok? (atom true))
+(def login-turnstile-required? (atom false))
+(def turnstile-token (atom nil))
+(def turnstile-reset-key (atom 0))
+(def turnstile-site-key (atom nil))
+(def sync-status (atom :idle))
+(def sync-timer (atom nil))
+(def sync-in-flight? (atom false))
+(def sync-dirty? (atom false))
+(def applying-sync? (atom false))
+(def adopt-pending? (atom false))
+(def adopt-in-flight? (atom false))
+(def preferences-updated-at (atom (safe-get-item prefs-updated-storage-key)))
 
 (def install-prompt (atom nil))
 (def install-hint-dismissed?
@@ -218,8 +252,10 @@
                              :state @endgame-state
                              :hint @hint
                              :gave-up? @gave-up?
+                             :updated-at (now-iso)
                              :round-id (:round-id @analytics-round)
-                             :round-started-at (:started-at @analytics-round)}))))
+                             :round-started-at (:started-at @analytics-round)}))
+    (schedule-sync!)))
 
 (defn clear-daily-state! []
   (safe-remove-item! daily-storage-key))
@@ -278,7 +314,9 @@
                         :gave-up? @gave-up?})))
         (reset! daily-date today)
         (when (and (= @mode :daily) (not @custom-game?) (nil? @archive-date))
-          (restore-daily!))))))
+          (restore-daily!))
+        (when @auth-user
+          (sync-now!))))))
 
 ;; ---------------------------------------------------------------------------
 ;; Theme
@@ -307,7 +345,8 @@
 (defn toggle-theme []
   (reset! theme-preference (if (= @theme "dark") :light :dark))
   (safe-set-item! "boardle-theme" (name @theme-preference))
-  (apply-theme!))
+  (apply-theme!)
+  (touch-preferences!))
 
 (defonce system-theme-listener
   (try
@@ -375,7 +414,8 @@
   (start-archive! date)
   (reset! archive-open? false)
   (safe-set-item! "boardle-mode" "daily")
-  (sync-url!))
+  (sync-url!)
+  (touch-preferences!))
 
 (defn back-to-today! []
   (reset! archive-date nil)
@@ -384,7 +424,8 @@
   (reset! daily-date (logic/brt-date))
   (safe-set-item! "boardle-mode" "daily")
   (sync-url!)
-  (restore-daily!))
+  (restore-daily!)
+  (touch-preferences!))
 
 (defn play-today! []
   (reset! daily-date (logic/brt-date))
@@ -420,7 +461,9 @@
                (reset! daily-date (logic/brt-date))
                (reset! today-date @daily-date)
                (reset! data-state :ready)
-               (initialize-game!)))
+               (initialize-game!)
+               (when @auth-user
+                 (sync-now!))))
       (.catch (fn [error]
                 (reset! load-error (or (.-message error) (str error)))
                 (reset! data-state :error)))))
@@ -433,6 +476,7 @@
     (reset! archive-date nil)
     (safe-set-item! "boardle-mode" (name new-mode))
     (sync-url!)
+    (touch-preferences!)
     (refresh-daily!)
     (if (= new-mode :daily)
       (restore-daily!)
@@ -1101,12 +1145,14 @@
     (if (carried-over-daily?)
       "A new daily puzzle is ready."
       [countdown-label])]
-   [:button {:type "button" :class "link-button"
-             :on-click (fn []
-                         (when (js/confirm "Reset your stats? This cannot be undone.")
-                           (reset! stats logic/default-stats)
-                           (write-stats!)))}
-    "Reset stats"]])
+   (if @auth-user
+     [:p {:class "stats-note"} "Stats are synced to your account."]
+     [:button {:type "button" :class "link-button"
+               :on-click (fn []
+                           (when (js/confirm "Reset your stats? This cannot be undone.")
+                             (reset! stats logic/default-stats)
+                             (write-stats!)))}
+      "Reset stats"])])
 
 (defn stats-modal []
   (when @stats-open?
@@ -1286,6 +1332,785 @@
           [:button {:type "button" :class "primary-button"
                     :on-click play-again!}
            "Play again"]])])))
+
+;; ---------------------------------------------------------------------------
+;; Accounts and cross-browser sync
+
+(defn reset-turnstile! []
+  (reset! turnstile-token nil)
+  (swap! turnstile-reset-key inc))
+
+(defn response-json [response]
+  (-> (.text response)
+      (.then (fn [text]
+               (if (str/blank? text)
+                 nil
+                 (try
+                   (js->clj (js/JSON.parse text) :keywordize-keys true)
+                   (catch :default _ nil)))))))
+
+(defn api-request!
+  ([path] (api-request! path {}))
+  ([path {:keys [method body]}]
+   (try
+     (let [options #js {:method (or method "GET")
+                        :credentials "same-origin"}
+           headers #js {}]
+       (when body
+         (set! (.-Content-Type headers) "application/json")
+         (set! (.-body options) (js/JSON.stringify (clj->js body))))
+       (set! (.-headers options) headers)
+       (-> (js/fetch path options)
+           (.then (fn [response]
+                    (-> (response-json response)
+                        (.then (fn [data]
+                                 {:ok (.-ok response)
+                                  :status (.-status response)
+                                  :data data})))))
+           (.catch (fn [_]
+                     {:ok false
+                      :status 0
+                      :data {:error "Network error. Check your connection and try again."
+                             :code "network"}}))))
+     (catch :default _
+       (js/Promise.resolve
+        {:ok false
+         :status 0
+         :data {:error "Network error. Check your connection and try again."
+                :code "network"}})))))
+
+(defn turnstile-callback [token]
+  (reset! turnstile-token token))
+
+(defonce turnstile-component
+  (r/create-class
+   {:display-name "TurnstileWidget"
+    :component-did-mount
+    (fn [this]
+      (let [node (d/dom-node this)
+            timer (atom nil)
+            site-key @turnstile-site-key]
+        (aset this "__turnstileTimer" timer)
+        (letfn [(try-render [remaining]
+                  (if (and (exists? js/turnstile)
+                           (some? (.-render js/turnstile)))
+                    (try
+                      (let [widget-id
+                            (.render js/turnstile node
+                                     #js {:sitekey site-key
+                                          :theme (if (= @theme "dark") "dark" "light")
+                                          :callback (fn [token] (turnstile-callback token))
+                                          :expired-callback (fn [] (turnstile-callback nil))
+                                          :error-callback (fn [] (turnstile-callback nil))})]
+                        (aset this "__turnstileWidgetId" widget-id))
+                      (catch :default _ nil))
+                    (when (pos? remaining)
+                      (reset! timer
+                              (js/setTimeout
+                               #(try-render (dec remaining)) 200)))))]
+          (try-render 60))))
+    :component-will-unmount
+    (fn [this]
+      (let [timer (aget this "__turnstileTimer")
+            widget-id (aget this "__turnstileWidgetId")]
+        (when timer (js/clearTimeout timer))
+        (when (and widget-id
+                   (exists? js/turnstile)
+                   (some? (.-remove js/turnstile)))
+          (try
+            (.remove js/turnstile widget-id)
+            (catch :default _ nil)))))
+    :reagent-render
+    (fn []
+      [:div {:class "turnstile-wrap"}])}))
+
+(defn turnstile-widget []
+  [turnstile-component])
+
+(defn turnstile-slot []
+  (when @turnstile-site-key
+    (with-meta [turnstile-widget] {:key @turnstile-reset-key})))
+
+
+(defn apply-stats! [server-stats]
+  (when server-stats
+    (reset! stats (sync/server-stats->local server-stats))
+    (write-stats!)))
+
+(defn apply-account-preferences! [prefs prefs-at reinitialize?]
+  (let [mapped (sync/server-preferences->local prefs)
+        old-mode @mode
+        next-theme (or (:theme mapped) :system)
+        next-mode (or (:mode mapped) :daily)]
+    (when next-theme
+      (reset! theme-preference next-theme)
+      (safe-set-item! "boardle-theme" (name next-theme))
+      (apply-theme!))
+    (when next-mode
+      (reset! mode next-mode)
+      (safe-set-item! "boardle-mode" (name next-mode)))
+    (if prefs-at
+      (do
+        (reset! preferences-updated-at prefs-at)
+        (safe-set-item! prefs-updated-storage-key prefs-at))
+      (do
+        (reset! preferences-updated-at nil)
+        (safe-remove-item! prefs-updated-storage-key)))
+    (when (and reinitialize?
+               (= @data-state :ready)
+               (not= old-mode @mode))
+      (initialize-game!))))
+
+(defn apply-server-preferences-if-needed! [prefs prefs-at reinitialize?]
+  (when prefs
+    (when (or (nil? @preferences-updated-at)
+              (and prefs-at (not= prefs-at @preferences-updated-at)))
+      (apply-account-preferences! prefs prefs-at reinitialize?))))
+
+(defn write-server-daily! [server-daily]
+  (if-let [mapped (sync/server-daily->local server-daily)]
+    (safe-set-item! daily-storage-key (pr-str mapped))
+    (clear-daily-state!)))
+
+(defn apply-server-daily! [server-daily]
+  (let [local (read-daily-state)
+        mapped (sync/server-daily->local server-daily)]
+    (when-not (sync/same-daily? local mapped)
+      (if mapped
+        (safe-set-item! daily-storage-key (pr-str mapped))
+        (when (and local (= (:date local) @daily-date))
+          (clear-daily-state!)))
+      (when (and (= @data-state :ready)
+                 (= @mode :daily)
+                 (not @custom-game?)
+                 (nil? @archive-date))
+        (restore-daily!)))))
+
+(defn adopt-account!
+  "Used after an explicit login: the account becomes canonical and replaces
+  the local anonymous snapshot. No local history is uploaded. Until this
+  succeeds, background sync is paused so anonymous local state is never pushed
+  into the account."
+  []
+  (when (and @auth-user (not @adopt-in-flight?))
+    (reset! adopt-in-flight? true)
+    (reset! sync-status :syncing)
+    (-> (api-request! (str "/api/progress?date=" @daily-date))
+        (.then
+         (fn [{:keys [ok status data]}]
+           (reset! adopt-in-flight? false)
+           (if (and ok data)
+             (do
+               (reset! applying-sync? true)
+               (try
+                 (apply-stats! (:stats data))
+                 (apply-account-preferences! (:preferences data)
+                                             (:preferences_updated_at data)
+                                             false)
+                 (write-server-daily! (:daily data))
+                 (reset! adopt-pending? false)
+                 (reset! sync-dirty? false)
+                 (when (= @data-state :ready)
+                   (initialize-game!))
+                 (reset! sync-status :synced)
+                 (finally
+                   (reset! applying-sync? false))))
+             (do
+               (reset! sync-status :pending)
+               (when (= status 401)
+                 (reset! auth-user nil)
+                 (reset! adopt-pending? false)
+                 (reset! sync-status :idle))))))
+        (.catch (fn [_]
+                  (reset! adopt-in-flight? false)
+                  (reset! sync-status :pending))))))
+
+(defn apply-sync-payload! [data]
+  (reset! applying-sync? true)
+  (try
+    (apply-stats! (:stats data))
+    (apply-server-preferences-if-needed! (:preferences data)
+                                         (:preferences_updated_at data)
+                                         true)
+    (apply-server-daily! (:daily data))
+    (reset! sync-status :synced)
+    (finally
+      (reset! applying-sync? false))))
+
+(defn sync-now!
+  "Push the local daily snapshot/preferences to the account and apply the
+  canonical merged state returned by the server. Failures stay local."
+  []
+  (when (and @auth-user
+             (not @adopt-pending?)
+             (not @sync-in-flight?)
+             (not @applying-sync?))
+    (reset! sync-in-flight? true)
+    (reset! sync-status :syncing)
+    (let [local-daily (read-daily-state)
+          prefs-at @preferences-updated-at
+          body (cond-> {}
+                 local-daily
+                 (assoc :daily
+                        (sync/local-state->server
+                         (assoc local-daily :updated-at
+                                (or (:updated-at local-daily) (now-iso)))))
+                 prefs-at
+                 (assoc :preferences
+                        (sync/local-preferences->server @theme-preference @mode)
+                        :preferences_updated_at prefs-at))
+          handle-response
+          (fn [{:keys [ok status data]}]
+            (reset! sync-in-flight? false)
+            (cond
+              (and ok data)
+              (do
+                (apply-sync-payload! data)
+                (when @sync-dirty?
+                  (schedule-sync!)))
+
+              (= status 401)
+              (do
+                (reset! auth-user nil)
+                (reset! sync-status :idle)
+                (reset! sync-dirty? false))
+
+              :else
+              (reset! sync-status :pending)))
+          path (str "/api/progress?date=" @daily-date)]
+      (reset! sync-dirty? false)
+      (let [request (if (empty? body)
+                      (api-request! path)
+                      (api-request! path {:method "PUT" :body body}))]
+        (-> request
+            (.then handle-response)
+            (.catch (fn [_]
+                      (reset! sync-in-flight? false)
+                      (reset! sync-status :pending))))))))
+
+(defn schedule-sync! []
+  (when (and @auth-user (not @applying-sync?))
+    (reset! sync-dirty? true)
+    (reset! sync-status :pending)
+    (when-let [timer @sync-timer]
+      (js/clearTimeout timer))
+    (reset! sync-timer
+            (js/setTimeout
+             (fn []
+               (reset! sync-timer nil)
+               (sync-now!))
+             650))))
+
+(defn touch-preferences! []
+  (let [iso (now-iso)]
+    (reset! preferences-updated-at iso)
+    (safe-set-item! prefs-updated-storage-key iso)
+    (schedule-sync!)))
+
+(defonce sync-listeners
+  (do
+    (.addEventListener js/window "online"
+      (fn []
+        (when @auth-user
+          (if @adopt-pending? (adopt-account!) (sync-now!)))))
+    (.addEventListener js/window "offline"
+      (fn [] (when @auth-user (reset! sync-status :pending))))
+    (.addEventListener js/document "visibilitychange"
+      (fn []
+        (when (and @auth-user (= "visible" (.-visibilityState js/document)))
+          (if @adopt-pending? (adopt-account!) (sync-now!)))))
+    (.addEventListener js/window "focus"
+      (fn []
+        (when (and @auth-user
+                   (or @adopt-pending? (= @sync-status :pending)))
+          (if @adopt-pending? (adopt-account!) (sync-now!)))))
+    (js/setInterval
+     (fn []
+       (when (and @auth-user
+                  (or @adopt-pending? (= @sync-status :pending)))
+         (if @adopt-pending? (adopt-account!) (sync-now!))))
+     30000)
+    true))
+
+;; ---------------------------------------------------------------------------
+;; Auth UI
+
+(defn open-auth-view! [view]
+  (reset! auth-view view)
+  (reset! auth-error nil)
+  (reset! auth-message nil)
+  (reset! auth-busy? false)
+  (reset! auth-password "")
+  (reset! auth-confirm-password "")
+  (when (#{:login :register :forgot :reset} view)
+    (reset-turnstile!))
+  (reset! auth-modal-open? true))
+
+(defn close-auth-modal! []
+  (reset! auth-modal-open? false)
+  (reset! auth-error nil)
+  (reset! auth-message nil)
+  (reset! auth-busy? false)
+  (reset! auth-password "")
+  (reset! auth-confirm-password "")
+  (reset! auth-reset-token nil)
+  (reset-turnstile!))
+
+(defn auth-input [label id type value-atom autocomplete]
+  [:label {:class "auth-field" :for id}
+   [:span {:class "auth-label"} label]
+   [:input {:id id
+            :class "auth-input"
+            :type type
+            :value @value-atom
+            :autocomplete autocomplete
+            :disabled @auth-busy?
+            :on-change (fn [e]
+                         (reset! value-atom (-> e .-target .-value)))}]])
+
+(defn auth-banners []
+  [:div
+   (when @auth-error
+     [:p {:class "auth-error" :role "alert"} @auth-error])
+   (when @auth-message
+     [:p {:class "auth-message" :role "status"} @auth-message])])
+
+(defn submit-login! []
+  (when-not @auth-busy?
+    (reset! auth-busy? true)
+    (reset! auth-error nil)
+    (reset! auth-message nil)
+    (let [email @auth-email
+          password @auth-password
+          token (when (or @login-turnstile-required? @turnstile-token)
+                  @turnstile-token)
+          body (cond-> {:email email :password password}
+                 token (assoc :turnstile_token token))]
+      (-> (api-request! "/api/auth/login" {:method "POST" :body body})
+          (.then
+           (fn [{:keys [ok data]}]
+             (reset! auth-busy? false)
+             (if ok
+               (do
+                 (reset! auth-user (:user data))
+                 (reset! auth-modal-open? false)
+                 (reset! auth-password "")
+                 (reset! auth-error nil)
+                 (reset! login-turnstile-required? false)
+                 (reset-turnstile!)
+                 (reset! adopt-pending? true)
+                 (adopt-account!))
+               (let [code (:code data)
+                     error (:error data)]
+                 (cond
+                   (= code "email_unverified")
+                   (do
+                     (reset! auth-view :verify-sent)
+                     (reset! auth-error nil)
+                     (reset! auth-message
+                             (or error "Please verify your email before logging in."))
+                     (reset-turnstile!))
+                   (or (= code "turnstile_required")
+                       (= code "turnstile_failed"))
+                   (do
+                     (reset! login-turnstile-required? true)
+                     (reset-turnstile!)
+                     (reset! auth-error
+                             (or error "Please complete the security check.")))
+                   :else
+                   (do
+                     (reset-turnstile!)
+                     (reset! auth-error (or error "Could not log in."))))))))))))
+
+(defn submit-register! []
+  (when-not @auth-busy?
+    (reset! auth-error nil)
+    (reset! auth-message nil)
+    (if (not= @auth-password @auth-confirm-password)
+      (reset! auth-error "Passwords do not match.")
+      (do
+        (reset! auth-busy? true)
+        (let [body (cond-> {:email @auth-email
+                            :username @auth-username
+                            :password @auth-password}
+                     @turnstile-token (assoc :turnstile_token @turnstile-token))]
+          (-> (api-request! "/api/auth/register" {:method "POST" :body body})
+              (.then
+               (fn [{:keys [ok data]}]
+                 (reset! auth-busy? false)
+                 (reset-turnstile!)
+                 (if ok
+                   (do
+                     (reset! auth-view :verify-sent)
+                     (reset! auth-error nil)
+                     (reset! auth-message
+                             (or (:message data)
+                                 "Check your email to verify your account."))
+                     (reset! auth-username "")
+                     (reset! auth-password "")
+                     (reset! auth-confirm-password ""))
+                   (if (= (:code data) "email_send_failed")
+                     (do
+                       (reset! auth-view :verify-sent)
+                       (reset! auth-error nil)
+                       (reset! auth-message (:error data))
+                       (reset! auth-password "")
+                       (reset! auth-confirm-password ""))
+                     (reset! auth-error (or (:error data)
+                                            "Could not create the account."))))))))))))
+
+(defn submit-resend-verification! []
+  (when-not @auth-busy?
+    (reset! auth-busy? true)
+    (reset! auth-error nil)
+    (let [body (cond-> {:email @auth-email}
+                 @turnstile-token (assoc :turnstile_token @turnstile-token))]
+      (-> (api-request! "/api/auth/resend-verification"
+                        {:method "POST" :body body})
+          (.then
+           (fn [{:keys [ok data]}]
+             (reset! auth-busy? false)
+             (reset-turnstile!)
+             (if ok
+               (do
+                 (reset! auth-error nil)
+                 (reset! auth-message
+                         (or (:message data)
+                             "If that account still needs verification, a new email is on its way.")))
+               (reset! auth-error (or (:error data)
+                                      "Could not send the email.")))))))))
+
+(defn submit-forgot! []
+  (when-not @auth-busy?
+    (reset! auth-busy? true)
+    (reset! auth-error nil)
+    (let [body (cond-> {:email @auth-email}
+                 @turnstile-token (assoc :turnstile_token @turnstile-token))]
+      (-> (api-request! "/api/auth/forgot-password"
+                        {:method "POST" :body body})
+          (.then
+           (fn [{:keys [ok data]}]
+             (reset! auth-busy? false)
+             (reset-turnstile!)
+             (if ok
+               (do
+                 (reset! auth-view :reset-sent)
+                 (reset! auth-error nil)
+                 (reset! auth-message
+                         (or (:message data)
+                             "If an account exists for that email, we sent a password reset link.")))
+               (reset! auth-error (or (:error data)
+                                      "Could not send the reset email.")))))))))
+
+(defn submit-reset! []
+  (when-not @auth-busy?
+    (reset! auth-error nil)
+    (reset! auth-message nil)
+    (if (not= @auth-password @auth-confirm-password)
+      (reset! auth-error "Passwords do not match.")
+      (do
+        (reset! auth-busy? true)
+        (let [body (cond-> {:token @auth-reset-token
+                            :password @auth-password}
+                     @turnstile-token (assoc :turnstile_token @turnstile-token))]
+          (-> (api-request! "/api/auth/reset-password"
+                            {:method "POST" :body body})
+              (.then
+               (fn [{:keys [ok data]}]
+                 (reset! auth-busy? false)
+                 (reset-turnstile!)
+                 (if ok
+                   (do
+                     (reset! auth-reset-token nil)
+                     (reset! auth-password "")
+                     (reset! auth-confirm-password "")
+                     (reset! auth-view :login)
+                     (reset! auth-error nil)
+                     (reset! auth-message
+                             (or (:message data)
+                                 "Password updated. You can log in now.")))
+                   (reset! auth-error (or (:error data)
+                                          "Could not reset the password.")))))))))))
+
+(defn logout! []
+  (when-not @auth-busy?
+    (reset! auth-busy? true)
+    (reset! auth-error nil)
+    (-> (api-request! "/api/auth/logout" {:method "POST" :body {}})
+        (.then
+         (fn [{:keys [ok status data]}]
+           (reset! auth-busy? false)
+           (if (or ok (= status 401))
+             (do
+               (reset! auth-user nil)
+               (reset! auth-modal-open? false)
+               (reset! adopt-pending? false)
+               (reset! sync-status :idle)
+               (when @sync-timer
+                 (js/clearTimeout @sync-timer)
+                 (reset! sync-timer nil)))
+             (reset! auth-error (or (:error data)
+                                    "Could not log out. Please try again."))))))))
+
+(defn auth-form-login []
+  [:div
+   [:h2 {:id "auth-title" :class "howto-title"} "Log in"]
+   [:p {:class "auth-sub"} "Sync your daily progress across browsers."]
+   [auth-banners]
+   [:form {:class "auth-form"
+           :on-submit (fn [e] (.preventDefault e) (submit-login!))}
+    [auth-input "Email" "auth-email" "email" auth-email "email"]
+    [auth-input "Password" "auth-password" "password" auth-password "current-password"]
+    (when (or @login-turnstile-required? @turnstile-token)
+      [turnstile-slot])
+    [:button {:type "submit"
+              :class "primary-button auth-submit"
+              :disabled @auth-busy?}
+     (if @auth-busy? "Logging in…" "Log in")]]
+   [:div {:class "auth-links"}
+    [:button {:type "button" :class "link-button"
+              :on-click #(open-auth-view! :register)}
+     "Create an account"]
+    [:button {:type "button" :class "link-button"
+              :on-click #(open-auth-view! :forgot)}
+     "Forgot password?"]]])
+
+(defn auth-form-register []
+  [:div
+   [:h2 {:id "auth-title" :class "howto-title"} "Create account"]
+   [:p {:class "auth-sub"} "Verify your email to finish signing up."]
+   [auth-banners]
+   [:form {:class "auth-form"
+           :on-submit (fn [e] (.preventDefault e) (submit-register!))}
+    [auth-input "Email" "auth-email" "email" auth-email "email"]
+    [auth-input "Username" "auth-username" "text" auth-username "username"]
+    [auth-input "Password" "auth-password" "password" auth-password "new-password"]
+    [auth-input "Confirm password" "auth-confirm-password" "password"
+     auth-confirm-password "new-password"]
+    [turnstile-slot]
+    [:button {:type "submit"
+              :class "primary-button auth-submit"
+              :disabled @auth-busy?}
+     (if @auth-busy? "Creating account…" "Create account")]]
+   [:div {:class "auth-links"}
+    [:button {:type "button" :class "link-button"
+              :on-click #(open-auth-view! :login)}
+     "Already have an account? Log in"]]])
+
+(defn auth-form-forgot []
+  [:div
+   [:h2 {:id "auth-title" :class "howto-title"} "Reset password"]
+   [:p {:class "auth-sub"} "Enter your email and we'll send a reset link."]
+   [auth-banners]
+   [:form {:class "auth-form"
+           :on-submit (fn [e] (.preventDefault e) (submit-forgot!))}
+    [auth-input "Email" "auth-email" "email" auth-email "email"]
+    [turnstile-slot]
+    [:button {:type "submit"
+              :class "primary-button auth-submit"
+              :disabled @auth-busy?}
+     (if @auth-busy? "Sending…" "Send reset link")]]
+   [:div {:class "auth-links"}
+    [:button {:type "button" :class "link-button"
+              :on-click #(open-auth-view! :login)}
+     "Back to log in"]]])
+
+(defn auth-form-reset []
+  [:div
+   [:h2 {:id "auth-title" :class "howto-title"} "Choose a new password"]
+   [:p {:class "auth-sub"} "Enter a new password for your account."]
+   [auth-banners]
+   [:form {:class "auth-form"
+           :on-submit (fn [e] (.preventDefault e) (submit-reset!))}
+    [auth-input "New password" "auth-password" "password" auth-password "new-password"]
+    [auth-input "Confirm password" "auth-confirm-password" "password"
+     auth-confirm-password "new-password"]
+    [turnstile-slot]
+    [:button {:type "submit"
+              :class "primary-button auth-submit"
+              :disabled @auth-busy?}
+     (if @auth-busy? "Updating…" "Update password")]]
+   [:div {:class "auth-links"}
+    [:button {:type "button" :class "link-button"
+              :on-click #(open-auth-view! :login)}
+     "Back to log in"]]])
+
+(defn auth-form-verify-sent []
+  [:div
+   [:h2 {:id "auth-title" :class "howto-title"} "Verify your email"]
+   [:p {:class "auth-sub"}
+    (if (seq @auth-email)
+      (str "We sent a verification link to " @auth-email ".")
+      "Check your inbox for a verification link.")]
+   [auth-banners]
+   [:div {:class "auth-form"}
+    [turnstile-slot]
+    [:button {:type "button"
+              :class "ghost-button auth-submit-secondary"
+              :disabled @auth-busy?
+              :on-click submit-resend-verification!}
+     (if @auth-busy? "Sending…" "Resend verification email")]]
+   [:div {:class "auth-links"}
+    [:button {:type "button" :class "link-button"
+              :on-click #(open-auth-view! :login)}
+     "Back to log in"]]])
+
+(defn auth-form-reset-sent []
+  [:div
+   [:h2 {:id "auth-title" :class "howto-title"} "Check your email"]
+   [auth-banners]
+   [:div {:class "auth-links auth-links--center"}
+    [:button {:type "button" :class "primary-button auth-submit"
+              :on-click #(open-auth-view! :login)}
+     "Back to log in"]]])
+
+(defn auth-form-verify-result []
+  [:div
+   [:h2 {:id "auth-title" :class "howto-title"}
+    (if @auth-verify-ok? "Email verified" "Verification failed")]
+   [auth-banners]
+   [:div {:class "auth-links auth-links--center"}
+    [:button {:type "button" :class "primary-button auth-submit"
+              :on-click #(open-auth-view! :login)}
+     "Go to log in"]]])
+
+(defn auth-account-view []
+  [:div
+   [:h2 {:id "auth-title" :class "howto-title"} "Account"]
+   (when @auth-user
+     [:div {:class "account-details"}
+      [:p {:class "account-name"} (:username @auth-user)]
+      [:p {:class "account-email"} (:email @auth-user)]])
+   [:p {:class "auth-sub"}
+    "Daily progress, stats, and theme/mode preferences sync across browsers while you're logged in."]
+   (when @auth-user
+     [:p {:class "account-sync-status"}
+      "Sync status: "
+      (case @sync-status
+        :synced "Synced"
+        :syncing "Syncing…"
+        :pending "Saved locally — will sync when online."
+        "Saved locally — will sync when online.")])
+   [auth-banners]
+   [:div {:class "auth-form"}
+    [:button {:type "button"
+              :class "ghost-button auth-submit-secondary"
+              :disabled @auth-busy?
+              :on-click logout!}
+     (if @auth-busy? "Logging out…" "Log out")]]])
+
+(defn auth-modal []
+  (when @auth-modal-open?
+    [:div {:class "overlay" :on-click close-auth-modal!}
+     [:div {:class "auth-container"
+            :role "dialog"
+            :aria-modal "true"
+            :aria-labelledby "auth-title"
+            :on-click (fn [e] (.stopPropagation e))}
+      [:button {:type "button" :class "modal-close"
+                :aria-label "Close account dialog" :title "Close"
+                :on-click close-auth-modal!} "×"]
+      [:div {:class "auth-content"}
+       (when @auth-busy?
+         (case @auth-view
+           :verify-result [:p {:class "auth-loading" :role "status"} "Verifying your email…"]
+           nil))
+       (case @auth-view
+         :login [auth-form-login]
+         :register [auth-form-register]
+         :forgot [auth-form-forgot]
+         :reset [auth-form-reset]
+         :verify-sent [auth-form-verify-sent]
+         :reset-sent [auth-form-reset-sent]
+         :verify-result (when-not @auth-busy? [auth-form-verify-result])
+         :account [auth-account-view]
+         [auth-form-login])]]]))
+
+(defn sync-status-text []
+  (case @sync-status
+    :synced "Synced"
+    :syncing "Syncing…"
+    :pending "Saved locally — will sync when online."
+    :offline "Saved locally — will sync when online."
+    ""))
+
+(defn account-controls []
+  [:div {:class "account-controls"}
+   (when (and @auth-user (not= @sync-status :idle))
+     [:span {:class (str "sync-status"
+                         (when (not= @sync-status :synced)
+                           " sync-status--pending"))
+             :role "status"}
+      (sync-status-text)])
+   [:button {:type "button"
+             :class "ghost-button account-button"
+             :title (if @auth-user "Account" "Log in")
+             :on-click (fn []
+                         (if @auth-user
+                           (open-auth-view! :account)
+                           (open-auth-view! :login)))}
+    (if @auth-user (:username @auth-user) "Log in")]])
+
+(defn hash-token [name]
+  (try
+    (let [hash (.-hash js/window.location)
+          prefix (str "#" name "=")]
+      (when (str/starts-with? hash prefix)
+        (let [token (js/decodeURIComponent (subs hash (count prefix)))]
+          (when (seq token) token))))
+    (catch :default _ nil)))
+
+(defn clear-url-hash! []
+  (try
+    (let [url (js/URL. (.-href js/window.location))]
+      (set! (.-hash url) "")
+      (.replaceState js/history nil "" (.toString url)))
+    (catch :default _ nil)))
+
+(defn handle-auth-url-tokens! []
+  (when-let [token (hash-token "verify")]
+    (clear-url-hash!)
+    (reset! auth-view :verify-result)
+    (reset! auth-modal-open? true)
+    (reset! auth-busy? true)
+    (reset! auth-error nil)
+    (reset! auth-message nil)
+    (-> (api-request! "/api/auth/verify" {:method "POST" :body {:token token}})
+        (.then
+         (fn [{:keys [ok data]}]
+           (reset! auth-busy? false)
+           (reset! auth-verify-ok? ok)
+           (reset! auth-message
+                   (or (if ok (:message data) (:error data))
+                       (if ok "Email verified. You can log in now."
+                           "This verification link is invalid or has expired.")))))))
+  (when-let [token (hash-token "reset")]
+    (clear-url-hash!)
+    (reset! auth-reset-token token)
+    (reset! auth-view :reset)
+    (reset! auth-modal-open? true)
+    (reset! auth-busy? false)
+    (reset! auth-error nil)
+    (reset! auth-message nil)
+    (reset! auth-password "")
+    (reset! auth-confirm-password "")
+    (reset-turnstile!)))
+
+(defn load-auth-config! []
+  (-> (api-request! "/api/config")
+      (.then (fn [{:keys [ok data]}]
+               (when (and ok data (:turnstile_site_key data))
+                 (reset! turnstile-site-key (:turnstile_site_key data)))))))
+
+(defn init-auth! []
+  (load-auth-config!)
+  (handle-auth-url-tokens!)
+  (-> (api-request! "/api/auth/me")
+      (.then (fn [{:keys [ok data]}]
+               (when (and ok data (:user data))
+                 (reset! auth-user (:user data))
+                 (when (= @data-state :ready)
+                   (sync-now!)))))))
 
 ;; ---------------------------------------------------------------------------
 ;; Navigation and onboarding
@@ -1537,6 +2362,7 @@
    [archive-modal]
    [result-image-modal]
    [how-to-play]
+   [auth-modal]
 
    [:header {:class "site-header"}
     [:div {:class "site-header-brand"}
@@ -1572,6 +2398,7 @@
      [:button {:type "button" :class "ghost-button"
                :on-click (fn [] (reset! howto-open? true))}
       "How to play?"]
+     [account-controls]
      [:div {:class "guess-amount"} "Guesses " (count @guesses) "/" max-guesses]
      [theme-toggle]]]
 
@@ -1598,7 +2425,8 @@
         (reset! stats-open? false)
         (reset! archive-open? false)
         (reset! image-open? false)
-        (when @howto-open? (close-howto!))))))
+        (when @howto-open? (close-howto!))
+        (when @auth-modal-open? (close-auth-modal!))))))
 
 (defn initial-entry-source []
   (cond
@@ -1632,4 +2460,5 @@
                       :mode (initial-analytics-mode)})
     (catch :default _ nil))
   (register-service-worker!)
+  (init-auth!)
   (load-data!))

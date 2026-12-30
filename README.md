@@ -22,10 +22,12 @@ Play it [here](https://boardle.app/).
 - **Past puzzle archive** — replay any earlier daily from the Archive; archive
   games do not affect stats.
 - **Stats** — games played, win rate, streaks, and guess distribution, stored
-  locally.
+  locally and synced across browsers when you log in to an account.
+- **Accounts** — optional email/password accounts with email verification,
+  password reset, and cross-browser daily progress, stats, theme, and mode sync.
 - **Anonymous analytics** — first-party round-level telemetry stored in
-  Cloudflare D1 (no accounts, IP logging, typed search queries, or third-party
-  trackers).
+  Cloudflare D1 (separate from account data; no IP logging, typed search
+  queries, or third-party trackers).
 - **Custom challenges** — a shareable `?c=<token>` link opens a specific game
   without exposing its BGG id, `?seed=<anything>` opens a repeatable random
   game, and `?d=YYYY-MM-DD` opens a past daily from the archive.
@@ -214,6 +216,74 @@ node scripts/analyze-top500.mjs --sizes 100,200,500
 That writes `analysis/pool-size-sweep.json`, `.md`, and `.csv`. The pools are
 nested prefixes of the same snapshot, so the rows are directly comparable.
 
+## Accounts and cross-browser sync
+
+Boardle accounts are optional. Local storage remains the offline source of
+truth; when signed in, changes sync in the background and failures never block
+gameplay.
+
+- Register with **email, username, and password**; log in with **email and
+  password only**.
+- Emails and usernames are unique case-insensitively. Usernames are 3–20
+  characters using letters, numbers, and underscores. Passwords are at least 8
+  characters.
+- Registrations must verify their email before logging in. Password reset links
+  are also supported.
+- Daily results are stored per BRT puzzle date and merged deterministically:
+  completed beats in-progress, a win beats a loss, fewer guesses wins, and a
+  date is never double-counted. Stats are derived from canonical per-date rows.
+- Theme and mode preferences sync with last-write-wins timestamps.
+- **No baseline import:** login replaces the local anonymous snapshot with the
+  account state. Existing aggregate local stats are not uploaded, and there is
+  no first-login sync prompt. New activity syncs normally afterward.
+
+### Auth and sync API
+
+All `/api/auth/*` and `/api/progress` routes are implemented in
+`worker/auth.mjs`, `worker/progress.mjs`, and `worker/app.mjs`; analytics stays
+in `worker/events.mjs`.
+
+- `POST /api/auth/register`, `POST /api/auth/verify`,
+  `POST /api/auth/resend-verification`
+- `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me`
+- `POST /api/auth/forgot-password`, `POST /api/auth/reset-password`
+- `GET/PUT /api/progress` (daily progress, derived stats, preferences)
+- `GET /api/config` (public Turnstile site key)
+
+Passwords use PBKDF2-SHA256 with per-user salts. Sessions use an `HttpOnly`,
+`SameSite=Lax` cookie (`Secure` on HTTPS), and only SHA-256 token hashes are
+stored in D1. Verification/reset/session tokens are single-use where
+applicable. The schema lives in `migrations/0002_create_accounts.sql`, separate
+from the analytics `events` table.
+
+### Email provider and abuse protection
+
+Production email is sent through **Resend Free** (3,000 emails/month, 100/day).
+Cloudflare's free Email Sending only delivers to verified destination addresses
+in your own account; arbitrary signup recipients require Workers Paid.
+
+Verify `boardle.app` in Resend, create an API key, and set Worker secrets:
+
+```bash
+npx wrangler secret put RESEND_API_KEY
+npx wrangler secret put RESEND_FROM        # optional, defaults to Boardle <no-reply@boardle.app>
+npx wrangler secret put TURNSTILE_SECRET_KEY
+npx wrangler secret put TURNSTILE_SITE_KEY # public site key served by /api/config
+```
+
+In local development without `RESEND_API_KEY` or Turnstile secrets, verification
+and reset links are logged to the Worker console and Turnstile checks are
+skipped. In production, email-sending forms require Cloudflare Turnstile, and
+D1-backed throttles limit per-IP, per-email, and global sends. The global daily
+email budget defaults to 80 (below Resend's 100/day hard cap) and can be
+overridden with the `EMAIL_DAILY_BUDGET` var for testing. Login failures are
+throttled per IP/email and escalate to a Turnstile check after three failures.
+If Resend is unavailable, the API returns a retry-later error.
+
+Email addresses and message bodies pass through Resend, which retains logs for
+30 days on the free plan. Account data is kept separate from anonymous
+analytics.
+
 ## Analytics
 
 Boardle records a small, anonymous, first-party event stream so you can answer
@@ -309,8 +379,8 @@ schedule while offline players fall back to the cached copy. Analytics requests
 - **Updates:** bump `CACHE_NAME` in `public/sw.js` whenever the precache list
   changes. Old `boardle-*` caches are deleted on activation.
 - **iOS caveat:** Safari and an installed Home Screen app have separate
-  `localStorage`. Stats, streaks, theme, and daily progress do not transfer on
-  install until cloud sync is added.
+  `localStorage`. Log in on the installed app to pull the account's synced
+  stats, preferences, and daily progress across browsers and devices.
 
 ## Continuous integration
 
@@ -333,4 +403,7 @@ The app is deployed on Cloudflare Workers with static assets served from
 - **Manual deploys:** `npm run deploy` builds locally and runs
   `wrangler deploy`.
 - **Database migrations:** run `npm run db:migrate` once before the first deploy
-  that includes analytics and whenever a new migration is added.
+  that includes analytics and whenever a new migration is added (including
+  `0002_create_accounts.sql` for accounts and sync).
+- **Secrets:** configure `RESEND_API_KEY`, `TURNSTILE_SECRET_KEY`, and
+  `TURNSTILE_SITE_KEY` for production accounts and email delivery.
