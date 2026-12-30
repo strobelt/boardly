@@ -2087,13 +2087,20 @@
              :role "status"}
       (sync-status-text)])
    [:button {:type "button"
-             :class "ghost-button account-button"
+             :class "profile-button"
              :title (if @auth-user "Account" "Log in")
              :on-click (fn []
                          (if @auth-user
                            (open-auth-view! :account)
                            (open-auth-view! :login)))}
-    (if @auth-user (:username @auth-user) "Log in")]])
+    [:span {:class "profile-avatar" :aria-hidden "true"}
+     [:svg {:viewBox "0 0 24 24" :width "18" :height "18" :fill "none"
+            :stroke "currentColor" :stroke-width "2"
+            :stroke-linecap "round" :stroke-linejoin "round"}
+      [:circle {:cx "12" :cy "8" :r "4"}]
+      [:path {:d "M4 20c0-4 3.6-6 8-6s8 2 8 6"}]]]
+    [:span {:class "profile-name"}
+     (if @auth-user (:username @auth-user) "Log in")]]])
 
 (defn hash-token [name]
   (try
@@ -2416,6 +2423,7 @@
      [:p {:class "tagline"}
       [:span {:class "tagline-brand"} "The daily meeple."]
       " Guess the hidden board game from the BGG Top 100 in five tries."]]
+    [account-controls]
     [:div {:class "header-actions"}
      (when (and (= @mode :free) (= @data-state :ready) (not @custom-game?))
        [:button {:type "button" :class "ghost-button"
@@ -2442,7 +2450,6 @@
      [:button {:type "button" :class "ghost-button"
                :on-click (fn [] (reset! howto-open? true))}
       "How to play?"]
-     [account-controls]
      [:div {:class "guess-amount"} "Guesses " (count @guesses) "/" max-guesses]
      [theme-toggle]]]
 

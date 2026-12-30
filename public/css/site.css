@@ -149,17 +149,19 @@ a:hover {
 /* Header */
 
 .site-header {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 18px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  column-gap: 18px;
+  row-gap: 10px;
   margin-bottom: 28px;
   padding-bottom: 22px;
   border-bottom: 1px solid var(--border);
 }
 
 .site-header-brand {
-  flex: 1 1 auto;
+  grid-column: 1;
+  grid-row: 1;
   min-width: 0;
 }
 
@@ -193,11 +195,13 @@ a:hover {
 }
 
 .header-actions {
-  flex: 0 0 auto;
+  grid-column: 1 / -1;
+  grid-row: 2;
   display: flex;
   align-items: center;
   justify-content: flex-end;
   gap: 10px;
+  flex-wrap: wrap;
 }
 
 .guess-amount {
@@ -1628,17 +1632,68 @@ html[data-theme="dark"] .guess-error {
 /* Accounts and sync */
 
 .account-controls {
+  grid-column: 2;
+  grid-row: 1;
+  justify-self: end;
+  align-self: start;
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 8px;
+  gap: 10px;
   flex-wrap: wrap;
 }
 
-.account-button {
-  max-width: 170px;
+.profile-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  max-width: 190px;
+  padding: 4px 14px 4px 4px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 650;
+  line-height: 1.2;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+  transition: background-color 0.16s ease, border-color 0.16s ease,
+    box-shadow 0.16s ease;
+}
+
+.profile-button:hover {
+  border-color: var(--match-border);
+  background: var(--surface-2);
+  box-shadow: 0 4px 14px rgba(37, 99, 235, 0.12);
+}
+
+.profile-button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.profile-avatar {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.profile-avatar svg {
+  display: block;
+}
+
+.profile-name {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .sync-status {
@@ -1864,14 +1919,12 @@ html[data-theme="dark"] .auth-error {
   }
 
   .site-header {
-    flex-wrap: wrap;
-    align-items: flex-start;
+    align-items: start;
   }
 
   .header-actions {
     width: 100%;
     justify-content: flex-start;
-    flex-wrap: wrap;
   }
 }
 
@@ -1978,11 +2031,11 @@ html[data-theme="dark"] .auth-error {
   }
 
   .account-controls {
-    justify-content: flex-start;
+    justify-content: flex-end;
   }
 
   .sync-status {
-    text-align: left;
+    text-align: right;
   }
 
   .ghost-button {
