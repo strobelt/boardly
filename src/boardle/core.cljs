@@ -6,7 +6,8 @@
             ["react-select/creatable" :default Select]
             [boardle.logic :as logic]
             [boardle.analytics :as analytics]
-            [boardle.sync :as sync]))
+            [boardle.sync :as sync]
+            [boardle.validation :as validation]))
 
 ;; ---------------------------------------------------------------------------
 ;; State
@@ -68,6 +69,7 @@
 (def auth-busy? (atom false))
 (def auth-error (atom nil))
 (def auth-message (atom nil))
+(def auth-field-errors (atom {}))
 (def auth-verify-ok? (atom true))
 (def login-turnstile-required? (atom false))
 (def turnstile-token (atom nil))
@@ -1635,10 +1637,32 @@
 ;; ---------------------------------------------------------------------------
 ;; Auth UI
 
+(def auth-field-ids
+  {:email "auth-email"
+   :username "auth-username"
+   :password "auth-password"
+   :confirm-password "auth-confirm-password"})
+
+(defn clear-field-error! [field]
+  (when (contains? @auth-field-errors field)
+    (swap! auth-field-errors dissoc field)))
+
+(defn show-field-errors! [errors]
+  (reset! auth-field-errors errors)
+  (when (seq errors)
+    (when-let [id (some (fn [field]
+                          (when (contains? errors field)
+                            (get auth-field-ids field)))
+                        [:email :username :password :confirm-password])]
+      (when-let [element (js/document.getElementById id)]
+        (.focus element)))
+    true))
+
 (defn open-auth-view! [view]
   (reset! auth-view view)
   (reset! auth-error nil)
   (reset! auth-message nil)
+  (reset! auth-field-errors {})
   (reset! auth-busy? false)
   (reset! auth-password "")
   (reset! auth-confirm-password "")
@@ -1650,23 +1674,31 @@
   (reset! auth-modal-open? false)
   (reset! auth-error nil)
   (reset! auth-message nil)
+  (reset! auth-field-errors {})
   (reset! auth-busy? false)
   (reset! auth-password "")
   (reset! auth-confirm-password "")
   (reset! auth-reset-token nil)
   (reset-turnstile!))
 
-(defn auth-input [label id type value-atom autocomplete]
-  [:label {:class "auth-field" :for id}
-   [:span {:class "auth-label"} label]
-   [:input {:id id
-            :class "auth-input"
-            :type type
-            :value @value-atom
-            :autocomplete autocomplete
-            :disabled @auth-busy?
-            :on-change (fn [e]
-                         (reset! value-atom (-> e .-target .-value)))}]])
+(defn auth-input [label id type value-atom autocomplete error-key]
+  (let [error (get @auth-field-errors error-key)
+        error-id (str id "-error")]
+    [:label {:class "auth-field" :for id}
+     [:span {:class "auth-label"} label]
+     [:input {:id id
+              :class (str "auth-input" (when error " auth-input--invalid"))
+              :type type
+              :value @value-atom
+              :autocomplete autocomplete
+              :aria-invalid (if error "true" "false")
+              :aria-describedby (when error error-id)
+              :disabled @auth-busy?
+              :on-change (fn [e]
+                           (reset! value-atom (-> e .-target .-value))
+                           (clear-field-error! error-key))}]
+     (when error
+       [:span {:id error-id :class "auth-field-error" :role "alert"} error])]))
 
 (defn auth-banners []
   [:div
@@ -1677,61 +1709,68 @@
 
 (defn submit-login! []
   (when-not @auth-busy?
-    (reset! auth-busy? true)
     (reset! auth-error nil)
     (reset! auth-message nil)
-    (let [email @auth-email
-          password @auth-password
-          token (when (or @login-turnstile-required? @turnstile-token)
-                  @turnstile-token)
-          body (cond-> {:email email :password password}
-                 token (assoc :turnstile_token token))]
-      (-> (api-request! "/api/auth/login" {:method "POST" :body body})
-          (.then
-           (fn [{:keys [ok data]}]
-             (reset! auth-busy? false)
-             (if ok
-               (do
-                 (reset! auth-user (:user data))
-                 (reset! auth-modal-open? false)
-                 (reset! auth-password "")
-                 (reset! auth-error nil)
-                 (reset! login-turnstile-required? false)
-                 (reset-turnstile!)
-                 (reset! adopt-pending? true)
-                 (adopt-account!))
-               (let [code (:code data)
-                     error (:error data)]
-                 (cond
-                   (= code "email_unverified")
+    (let [errors (validation/login-errors
+                  {:email @auth-email :password @auth-password})]
+      (when-not (show-field-errors! errors)
+        (reset! auth-busy? true)
+        (let [email (str/trim @auth-email)
+              password @auth-password
+              token (when (or @login-turnstile-required? @turnstile-token)
+                      @turnstile-token)
+              body (cond-> {:email email :password password}
+                     token (assoc :turnstile_token token))]
+          (-> (api-request! "/api/auth/login" {:method "POST" :body body})
+              (.then
+               (fn [{:keys [ok data]}]
+                 (reset! auth-busy? false)
+                 (if ok
                    (do
-                     (reset! auth-view :verify-sent)
+                     (reset! auth-user (:user data))
+                     (reset! auth-modal-open? false)
+                     (reset! auth-field-errors {})
+                     (reset! auth-password "")
                      (reset! auth-error nil)
-                     (reset! auth-message
-                             (or error "Please verify your email before logging in."))
-                     (reset-turnstile!))
-                   (or (= code "turnstile_required")
-                       (= code "turnstile_failed"))
-                   (do
-                     (reset! login-turnstile-required? true)
+                     (reset! login-turnstile-required? false)
                      (reset-turnstile!)
-                     (reset! auth-error
-                             (or error "Please complete the security check.")))
-                   :else
-                   (do
-                     (reset-turnstile!)
-                     (reset! auth-error (or error "Could not log in."))))))))))))
+                     (reset! adopt-pending? true)
+                     (adopt-account!))
+                   (let [code (:code data)
+                         error (:error data)]
+                     (cond
+                       (= code "email_unverified")
+                       (do
+                         (reset! auth-view :verify-sent)
+                         (reset! auth-error nil)
+                         (reset! auth-message
+                                 (or error "Please verify your email before logging in."))
+                         (reset-turnstile!))
+                       (or (= code "turnstile_required")
+                           (= code "turnstile_failed"))
+                       (do
+                         (reset! login-turnstile-required? true)
+                         (reset-turnstile!)
+                         (reset! auth-error
+                                 (or error "Please complete the security check.")))
+                       :else
+                       (do
+                         (reset-turnstile!)
+                         (reset! auth-error (or error "Could not log in."))))))))))))))
 
 (defn submit-register! []
   (when-not @auth-busy?
     (reset! auth-error nil)
     (reset! auth-message nil)
-    (if (not= @auth-password @auth-confirm-password)
-      (reset! auth-error "Passwords do not match.")
-      (do
+    (let [errors (validation/register-errors
+                  {:email @auth-email
+                   :username @auth-username
+                   :password @auth-password
+                   :confirm-password @auth-confirm-password})]
+      (when-not (show-field-errors! errors)
         (reset! auth-busy? true)
-        (let [body (cond-> {:email @auth-email
-                            :username @auth-username
+        (let [body (cond-> {:email (str/trim @auth-email)
+                            :username (str/trim @auth-username)
                             :password @auth-password}
                      @turnstile-token (assoc :turnstile_token @turnstile-token))]
           (-> (api-request! "/api/auth/register" {:method "POST" :body body})
@@ -1742,6 +1781,7 @@
                  (if ok
                    (do
                      (reset! auth-view :verify-sent)
+                     (reset! auth-field-errors {})
                      (reset! auth-error nil)
                      (reset! auth-message
                              (or (:message data)
@@ -1782,33 +1822,37 @@
 
 (defn submit-forgot! []
   (when-not @auth-busy?
-    (reset! auth-busy? true)
     (reset! auth-error nil)
-    (let [body (cond-> {:email @auth-email}
-                 @turnstile-token (assoc :turnstile_token @turnstile-token))]
-      (-> (api-request! "/api/auth/forgot-password"
-                        {:method "POST" :body body})
-          (.then
-           (fn [{:keys [ok data]}]
-             (reset! auth-busy? false)
-             (reset-turnstile!)
-             (if ok
-               (do
-                 (reset! auth-view :reset-sent)
-                 (reset! auth-error nil)
-                 (reset! auth-message
-                         (or (:message data)
-                             "If an account exists for that email, we sent a password reset link.")))
-               (reset! auth-error (or (:error data)
-                                      "Could not send the reset email.")))))))))
+    (reset! auth-message nil)
+    (let [errors (validation/email-errors @auth-email)]
+      (when-not (show-field-errors! errors)
+        (reset! auth-busy? true)
+        (let [body (cond-> {:email (str/trim @auth-email)}
+                     @turnstile-token (assoc :turnstile_token @turnstile-token))]
+          (-> (api-request! "/api/auth/forgot-password"
+                            {:method "POST" :body body})
+              (.then
+               (fn [{:keys [ok data]}]
+                 (reset! auth-busy? false)
+                 (reset-turnstile!)
+                 (if ok
+                   (do
+                     (reset! auth-view :reset-sent)
+                     (reset! auth-error nil)
+                     (reset! auth-message
+                             (or (:message data)
+                                 "If an account exists for that email, we sent a password reset link.")))
+                   (reset! auth-error (or (:error data)
+                                          "Could not send the reset email.")))))))))))
 
 (defn submit-reset! []
   (when-not @auth-busy?
     (reset! auth-error nil)
     (reset! auth-message nil)
-    (if (not= @auth-password @auth-confirm-password)
-      (reset! auth-error "Passwords do not match.")
-      (do
+    (let [errors (validation/reset-errors
+                  {:password @auth-password
+                   :confirm-password @auth-confirm-password})]
+      (when-not (show-field-errors! errors)
         (reset! auth-busy? true)
         (let [body (cond-> {:token @auth-reset-token
                             :password @auth-password}
@@ -1822,6 +1866,7 @@
                  (if ok
                    (do
                      (reset! auth-reset-token nil)
+                     (reset! auth-field-errors {})
                      (reset! auth-password "")
                      (reset! auth-confirm-password "")
                      (reset! auth-view :login)
@@ -1858,9 +1903,10 @@
    [:p {:class "auth-sub"} "Sync your daily progress across browsers."]
    [auth-banners]
    [:form {:class "auth-form"
+           :noValidate true
            :on-submit (fn [e] (.preventDefault e) (submit-login!))}
-    [auth-input "Email" "auth-email" "email" auth-email "email"]
-    [auth-input "Password" "auth-password" "password" auth-password "current-password"]
+    [auth-input "Email" "auth-email" "email" auth-email "email" :email]
+    [auth-input "Password" "auth-password" "password" auth-password "current-password" :password]
     (when (or @login-turnstile-required? @turnstile-token)
       [turnstile-slot])
     [:button {:type "submit"
@@ -1881,12 +1927,13 @@
    [:p {:class "auth-sub"} "Verify your email to finish signing up."]
    [auth-banners]
    [:form {:class "auth-form"
+           :noValidate true
            :on-submit (fn [e] (.preventDefault e) (submit-register!))}
-    [auth-input "Email" "auth-email" "email" auth-email "email"]
-    [auth-input "Username" "auth-username" "text" auth-username "username"]
-    [auth-input "Password" "auth-password" "password" auth-password "new-password"]
+    [auth-input "Email" "auth-email" "email" auth-email "email" :email]
+    [auth-input "Username" "auth-username" "text" auth-username "username" :username]
+    [auth-input "Password" "auth-password" "password" auth-password "new-password" :password]
     [auth-input "Confirm password" "auth-confirm-password" "password"
-     auth-confirm-password "new-password"]
+     auth-confirm-password "new-password" :confirm-password]
     [turnstile-slot]
     [:button {:type "submit"
               :class "primary-button auth-submit"
@@ -1903,8 +1950,9 @@
    [:p {:class "auth-sub"} "Enter your email and we'll send a reset link."]
    [auth-banners]
    [:form {:class "auth-form"
+           :noValidate true
            :on-submit (fn [e] (.preventDefault e) (submit-forgot!))}
-    [auth-input "Email" "auth-email" "email" auth-email "email"]
+    [auth-input "Email" "auth-email" "email" auth-email "email" :email]
     [turnstile-slot]
     [:button {:type "submit"
               :class "primary-button auth-submit"
@@ -1921,10 +1969,11 @@
    [:p {:class "auth-sub"} "Enter a new password for your account."]
    [auth-banners]
    [:form {:class "auth-form"
+           :noValidate true
            :on-submit (fn [e] (.preventDefault e) (submit-reset!))}
-    [auth-input "New password" "auth-password" "password" auth-password "new-password"]
+    [auth-input "New password" "auth-password" "password" auth-password "new-password" :password]
     [auth-input "Confirm password" "auth-confirm-password" "password"
-     auth-confirm-password "new-password"]
+     auth-confirm-password "new-password" :confirm-password]
     [turnstile-slot]
     [:button {:type "submit"
               :class "primary-button auth-submit"

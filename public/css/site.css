@@ -1729,6 +1729,27 @@ html[data-theme="dark"] .sync-status--pending {
   opacity: 0.65;
 }
 
+.auth-input--invalid,
+.auth-input[aria-invalid="true"] {
+  border-color: #b3261e;
+}
+
+html[data-theme="dark"] .auth-input--invalid,
+html[data-theme="dark"] .auth-input[aria-invalid="true"] {
+  border-color: #ffb4ab;
+}
+
+.auth-field-error {
+  color: #b3261e;
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+html[data-theme="dark"] .auth-field-error {
+  color: #ffb4ab;
+}
+
 .auth-submit {
   width: 100%;
   margin-top: 4px;
